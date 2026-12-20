@@ -1,16 +1,22 @@
-**日本語** | [English](CHANGELOG.en.md)
+**English** | [日本語](CHANGELOG.ja.md)
 
-# S-Imager 更新履歴
+# S-Imager changelog
 
-## [v0.1.0 ビルド5](https://github.com/studio-msuic/S-Imager/releases/tag/v0.1.0-build.5)
+## [v0.1.0 Build 5](https://github.com/studio-msuic/S-Imager/releases/tag/v0.1.0-build.5)
 
-画面上部に「バグ報告…」を追加しました。GitHub Issues と Google フォームを選択でき、ブラウザーを開けない場合は URL をコピーできます。
+Use the new bug report button to open GitHub Issues or Google Forms. If a browser cannot open, copy the URL to another device.
 
-- ファイル名　`S-Imager_v0.1.0_win64_20261220_5.7z`
-- SHA-256　`1cb2b70197089b474336293dd4b329b20da3793e2e745ca5dcd93e41c59816b4`
+- File: `S-Imager_v0.1.0_win64_20261220_5.7z`
+- SHA-256: `1cb2b70197089b474336293dd4b329b20da3793e2e745ca5dcd93e41c59816b4`
 
-Windows PowerShell の `Get-FileHash` でダウンロードした 7z の SHA-256 を確認できます。
+In PowerShell, run the following command in the download folder and compare the result with the value above.
 
-## [v0.1.0 ビルド4](https://github.com/studio-msuic/S-Imager/releases/tag/v0.1.0)
+```powershell
+Get-FileHash -Algorithm SHA256 .\S-Imager_v0.1.0_win64_20261220_5.7z
+```
 
-報告ボタン追加前の Windows 64 ビット版です。
+## [v0.1.0 Build 4](https://github.com/studio-msuic/S-Imager/releases/tag/v0.1.0)
+
+Windows 64-bit release before the bug report button was added.
+
+[Back to downloads](README.md)

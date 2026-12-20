@@ -1,39 +1,39 @@
-**日本語** | [English](README.en.md)
+**English** | [日本語](README.ja.md)
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="images/logo-dark.svg"><img src="images/logo.svg" width="168" alt="Studio MSUIC"></picture>
 
 # S-Imager
 
-ディスクやファイルの保全、メモリ取得、イメージの検証・変換に対応した Windows 用ツールです。
+Acquire disks, files and memory on Windows. Verify disk images or convert them to another format.
 
-[![Windows 64 ビット版をダウンロード](images/download.svg)](https://github.com/studio-msuic/S-Imager/releases/download/v0.1.0-build.5/S-Imager_v0.1.0_win64_20261220_5.7z)
+[![Download for Windows 64-bit](images/download-en.svg)](https://github.com/studio-msuic/S-Imager/releases/download/v0.1.0-build.5/S-Imager_v0.1.0_win64_20261220_5.7z)
 
-**[本体を直接ダウンロード（7z・45.7 MB）](https://github.com/studio-msuic/S-Imager/releases/download/v0.1.0-build.5/S-Imager_v0.1.0_win64_20261220_5.7z)**　·　v0.1.0 ビルド5　·　[リリース詳細](https://github.com/studio-msuic/S-Imager/releases/tag/v0.1.0-build.5)
+**[Download the Windows 64-bit app (.7z)](https://github.com/studio-msuic/S-Imager/releases/download/v0.1.0-build.5/S-Imager_v0.1.0_win64_20261220_5.7z)** · v0.1.0 · Build 5 · 45.7 MB
 
-[Google ドライブから本体を入手](https://drive.google.com/file/d/1458fqujIw8IXqfkh7xol8U6zM6I8mWF5/view?usp=drive_link)
+[Release notes](https://github.com/studio-msuic/S-Imager/releases/tag/v0.1.0-build.5) · [Google Drive mirror](https://drive.google.com/file/d/1458fqujIw8IXqfkh7xol8U6zM6I8mWF5/view?usp=drive_link) · [Changelog and SHA-256](CHANGELOG.md)
 
-「Code → Download ZIP」や「Source code」は公開資料のアーカイブです。アプリの起動には上の **7z** をお使いください。
+Choose the **.7z** file for the application. GitHub’s “Download ZIP” and “Source code” archives contain public repository materials only.
 
-## はじめに
+## Getting started
 
-1. 7z をフォルダーごと展開し、**S-Imager.exe** を開きます。付属の `_internal` フォルダーも必要です。
-2. 保全する対象と保存先を確認します。物理ディスクを扱う場合は管理者権限が必要です。
-3. 取得元と保存先を取り違えないよう、容量・型番・シリアル番号を照合してから作業を開始してください。
+1. Extract the entire archive. Keep `_internal` beside **S-Imager.exe** and launch the executable.
+2. Select the source and destination. Physical disk access requires administrator privileges.
+3. Check each disk’s capacity, model and serial number before starting.
 
-> 初めて使う場合はテスト用イメージで操作を確認してください。復元・複製は転送先の内容を上書きします。
+> Try a test image first. **Restore and Clone overwrite the destination.**
 
-[操作マニュアル](docs/Manual.md)　·　[よくある質問](docs/FAQ.md)　·　[更新履歴と SHA-256](CHANGELOG.md)
+[User manual](docs/Manual.md) · [FAQ](docs/FAQ.md)
 
-![「バグ報告…」から開く報告先の選択画面](images/screen.png)
+![Choosing a bug reporting channel (Japanese interface)](images/screen.png)
 
-## 不具合の報告
+## Report a bug
 
-[GitHub Issues で報告する](https://github.com/studio-msuic/S-Imager/issues/new/choose)（公開）　·　[Google フォームで報告する](https://docs.google.com/forms/d/e/1FAIpQLSd323rFCmwXDBKb54AxhF7VSpAK2-WLWXejBZGLqVEtgUNjNg/viewform)（回答非公開・ログイン不要）
+[GitHub Issues](https://github.com/studio-msuic/S-Imager/issues/new/choose) (public, choose **Bug report**) · [Google Form](https://docs.google.com/forms/d/e/1FAIpQLSd323rFCmwXDBKb54AxhF7VSpAK2-WLWXejBZGLqVEtgUNjNg/viewform) (Japanese, private responses, no sign-in required)
 
-アプリ上部の「バグ報告…」からも選択できます。ログや調査データは自動送信されません。
+In Build 5, use the bug report button at the top of the window to choose a reporting channel. The app does not send logs or case data automatically.
 
-個人情報、シリアル番号、パスワード、回復キー、調査データや未編集のログは投稿しないでください。
+Keep names, serial numbers, passwords, recovery keys, case data and unedited logs out of reports. Redact sensitive details in screenshots.
 
-## 配布条件
+## Distribution and licensing
 
-本リポジトリは実行ファイルの配布と利用案内用です。アプリ本体のソースコードは公開していません。自作プログラム部分には [Apache License 2.0](LICENSE) が適用されます。[著作権表示](NOTICE) と [第三者ソフトウェアの一覧](THIRD_PARTY_NOTICES.txt) をご確認ください。同梱部品の許諾文は展開後の `licenses` など、一覧に記載の場所にあります。
+This repository distributes the application and its documentation. The application source code is private. The original software is licensed under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) and [third-party notices](THIRD_PARTY_NOTICES.txt). The archive includes license texts in `licenses` and the other locations listed in the notices.
