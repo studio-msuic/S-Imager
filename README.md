@@ -1,20 +1,37 @@
+<picture><source media="(prefers-color-scheme: dark)" srcset="images/logo-dark.svg"><img src="images/logo.svg" width="168" alt="Studio MSUIC"></picture>
+
 # S-Imager
 
-Studio MSUIC が配布する S-Imager のダウンロードと不具合報告の窓口です。
+ディスクやファイルの保全、メモリ取得、イメージの検証・変換に対応した Windows 用ツールです。
 
-## Windows 64 ビット版をダウンロード
+[![Windows 64 ビット版をダウンロード](images/download.svg)](https://github.com/studio-msuic/S-Imager/releases/download/v0.1.0-build.5/S-Imager_v0.1.0_win64_20261220_5.7z)
 
-[GitHub Releases](https://github.com/studio-msuic/S-Imager/releases/latest) の **Assets** から、ファイル名の末尾が **.7z** の配布版を選んでください。Source code にはアプリ本体は含まれません。
+**[本体を直接ダウンロード（7z・45.7 MB）](https://github.com/studio-msuic/S-Imager/releases/download/v0.1.0-build.5/S-Imager_v0.1.0_win64_20261220_5.7z)**　·　v0.1.0 ビルド5　·　[リリース詳細](https://github.com/studio-msuic/S-Imager/releases/tag/v0.1.0-build.5)
 
-[Google ドライブで v0.1.0（20261220_5）を入手](https://drive.google.com/file/d/1458fqujIw8IXqfkh7xol8U6zM6I8mWF5/view?usp=drive_link)
+[Google ドライブから本体を入手](https://drive.google.com/file/d/1458fqujIw8IXqfkh7xol8U6zM6I8mWF5/view?usp=drive_link)
 
-7z ファイル全体を展開し、S-Imager フォルダー内の **S-Imager.exe** を起動してください。
+「Code → Download ZIP」や「Source code」は公開資料のアーカイブです。アプリの起動には上の **7z** をお使いください。
 
-## 不具合を報告する
+## はじめに
 
-ビルド5以降は、アプリ上部の「バグ報告…」からも次の窓口を選べます。ログや調査データは自動送信されません。
+1. 7z をフォルダーごと展開し、**S-Imager.exe** を開きます。付属の `_internal` フォルダーも必要です。
+2. 保全する対象と保存先を確認します。物理ディスクを扱う場合は管理者権限が必要です。
+3. 取得元と保存先を取り違えないよう、容量・型番・シリアル番号を照合してから作業を開始してください。
 
-- **[GitHub Issues で報告する](https://github.com/studio-msuic/S-Imager/issues/new/choose)** — GitHub アカウントが必要です。投稿内容と返信は公開されます。既に同じ報告がある場合は、[該当する Issue](https://github.com/studio-msuic/S-Imager/issues) に追記してください。
-- **[Google フォームで報告する](https://docs.google.com/forms/d/e/1FAIpQLSd323rFCmwXDBKb54AxhF7VSpAK2-WLWXejBZGLqVEtgUNjNg/viewform?usp=header)** — Google アカウントは不要です。回答は一般公開されません。返信を希望する場合だけ連絡先をご記入ください。
+> 初めて使う場合はテスト用イメージで操作を確認してください。復元・複製は転送先の内容を上書きします。
 
-どちらか一方から、バージョン、Windows の動作環境、再現手順、期待した動作、実際の動作をお知らせください。個人名、機器の識別番号、ファイルのフルパス、調査対象のデータやログ原文は送らないでください。
+[操作マニュアル](docs/Manual.md)　·　[よくある質問](docs/FAQ.md)　·　[更新履歴と SHA-256](CHANGELOG.md)
+
+![「バグ報告…」から開く報告先の選択画面](images/screen.png)
+
+## 不具合の報告
+
+[GitHub Issues で報告する](https://github.com/studio-msuic/S-Imager/issues/new/choose)（公開）　·　[Google フォームで報告する](https://docs.google.com/forms/d/e/1FAIpQLSd323rFCmwXDBKb54AxhF7VSpAK2-WLWXejBZGLqVEtgUNjNg/viewform)（回答非公開・ログイン不要）
+
+アプリ上部の「バグ報告…」からも選択できます。ログや調査データは自動送信されません。
+
+個人情報、シリアル番号、パスワード、回復キー、調査データや未編集のログは投稿しないでください。
+
+## 配布条件
+
+本リポジトリは実行ファイルの配布と利用案内用です。アプリ本体のソースコードは公開していません。自作プログラム部分には [Apache License 2.0](LICENSE) が適用されます。[著作権表示](NOTICE) と [第三者ソフトウェアの一覧](THIRD_PARTY_NOTICES.txt) をご確認ください。同梱部品の許諾文は展開後の `licenses` など、一覧に記載の場所にあります。
