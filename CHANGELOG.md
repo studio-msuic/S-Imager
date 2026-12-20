@@ -1,3 +1,5 @@
+**日本語** | [English](CHANGELOG.en.md)
+
 # S-Imager 更新履歴
 
 ## [v0.1.0 ビルド5](https://github.com/studio-msuic/S-Imager/releases/tag/v0.1.0-build.5)
