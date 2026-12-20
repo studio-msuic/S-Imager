@@ -1,0 +1,34 @@
+name: 不具合報告
+description: S-Imager の動作に問題がある場合はこちらから報告してください。
+title: "[不具合] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **ここに書いた内容は公開されます。** 個人名、連絡先、ファイルのフルパス、機器の識別番号、調査対象のデータ、ログ原文は載せないでください。画像を添える場合は、機密情報を隠してください。
+  - type: input
+    id: version
+    attributes:
+      label: S-Imager のバージョン・ビルド
+      placeholder: 不明の場合は「不明」
+  - type: input
+    id: environment
+    attributes:
+      label: 動作環境
+      description: Windows のバージョンと、使用した機能や機器の種類を教えてください。
+  - type: textarea
+    id: steps
+    attributes:
+      label: 再現手順と発生頻度
+      description: どの画面で何をしたか、順番に書いてください。再現しない場合もその旨をお知らせください。
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期待した動作
+  - type: textarea
+    id: actual
+    attributes:
+      label: 実際の動作・エラー内容
+      description: 個人情報や機密情報を伏せてください。
+    validations:
+      required: true
