@@ -1,17 +1,17 @@
-**日本語** | [English](FAQ.en.md)
+**English** | [日本語](FAQ.ja.md)
 
-# S-Imager よくある質問
+# S-Imager FAQ
 
-### ZIP を展開しても EXE がありません
+### Why is there no executable in the ZIP file?
 
-[本体の 7z をダウンロード](https://github.com/studio-msuic/S-Imager/releases/download/v0.1.0-build.5/S-Imager_v0.1.0_win64_20261220_5.7z)し、7-Zip などで全体を展開してください。実行ファイルだけを移動すると起動できません。
+[Download the .7z application archive](https://github.com/studio-msuic/S-Imager/releases/download/v0.1.0-build.5/S-Imager_v0.1.0_win64_20261220_5.7z) and extract the entire folder with a tool such as 7-Zip. Keep the executable with its supporting files.
 
-### 取得元の一覧でディスクを選べません
+### Why can’t I select a source disk?
 
-実行元のディスクは取得元にできません。別の媒体から起動していること、必要な管理者権限があることを確認してください。
+You cannot acquire the disk that S-Imager is running from. Launch the app from a different drive and check that you have administrator rights.
 
-### ブラウザーが開きません
+### What if the browser does not open?
 
-「バグ報告…」で表示された URL をコピーし、インターネットに接続できる端末で開いてください。調査対象のデータは移さないでください。
+Copy the URL in the bug report dialog and open it on a connected device. Do not transfer case data.
 
-[トップに戻る](../README.md)
+[User manual](Manual.md) · [Back to downloads](../README.md)

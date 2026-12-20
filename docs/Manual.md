@@ -1,599 +1,605 @@
-**日本語** | [English](Manual.en.md)
+**English** | [日本語](Manual.ja.md)
 
-# S-Imager 取扱説明書
+# S-Imager User Manual
 
-ビルド5では、画面上部の「バグ報告…」から GitHub Issues または Google フォームを開けます。ブラウザーを開けない場合は URL をコピーできます。[報告時の注意](../README.md#不具合の報告)
 
-## 1. 運用の前提
+**Build 5** adds a bug report button at the top of the window. Choose GitHub Issues or Google Forms, or copy the URL if the browser cannot open. [Reporting and privacy](../README.md#report-a-bug)
 
-- 保全対象とは**別の保全用 Windows PC**に S-Imager フォルダを置き（USB メモリ可）、取得元媒体をその PC に接続して実行します。
-- 取得元には可能な限りハードウェアライトブロッカーを使用してください。本ツールの読み取り専用制御はソフトウェア上のものです。
-- `S-Imager.exe` は**常に管理者として起動**します（起動時に UAC の確認が出ます）。右クリックで「管理者として実行」を選ぶ必要はありません。
+## 1. Operating assumptions
 
-## 2. 画面と操作
+- Put the S-Imager folder on a **separate acquisition Windows PC** (a USB stick is fine), not on the PC being acquired; connect the source media to that PC and run S-Imager there.
+- Use a hardware write blocker for the source whenever possible. S-Imager's read-only control is implemented in software.
+- `S-Imager.exe` **always starts as administrator** (a UAC prompt appears at start). There is no need to right-click and choose "Run as administrator".
 
-### 2.1 取得元選択
+## 2. Screens and operation
 
-- 物理ディスク一覧: PhysicalDrive 番号、実行元、メーカー、モデル、シリアル、容量、論理/物理セクタ、接続方式、HDD/SSD、前回のトリム、VSS、パーティション数、BitLocker、読み取り専用状態、システムディスク。
-- 「実行元」: この S-Imager（EXE・同梱ライブラリ）が置かれている物理ディスクに「S-Imager」と表示します（論理ボリューム一覧も同じ）。このディスクは取得元にできません。USB から起動していれば、その USB に付きます。
-- 論理ボリューム一覧: ドライブレターのないボリュームも表示。前回のトリム、VSS の数、構成物理ディスク、BitLocker 状態を表示。
-- 「前回のトリム」: この PC の Windows が「ドライブの最適化」でトリムを再実行した最後の日時（この PC の時刻帯）。物理ディスク一覧には、そのディスクのボリュームで一番新しいものをドライブ文字付きで表示します。
-  - イベントログ Application の Defrag イベント 258（トリムの再実行）から読みます。ドライブ文字とラベルが一致し、かつこの PC の最適化の記録（レジストリ `HKLM\SOFTWARE\Microsoft\Dfrg\Statistics`）に同じボリューム GUID があるものだけを対応付けます（後から同じドライブ文字になった別のボリュームを取り違えないため）。
-  - **この PC の記録だけ**です。証拠のディスクをほかの PC で使っていた間のトリムは、そのディスクの中の Windows のイベントログを解析しないと分かりません。
-  - ファイルを削除するたびに Windows が送る TRIM は記録されません。詳細欄の「ファイル削除時の TRIM（この PC の設定）」に、この PC がそれを送る設定か（`fsutil behavior query DisableDeleteNotify` と同じ値）を表示します。
-  - イベントログは古いものから消えるため、「記録なし」はトリムしていないことの証明にはなりません。
-- 「VSS」: ボリュームシャドウコピーの数。「VSS 情報」ボタンと同じ方法（ボリュームのセクタを読み取り専用で直接読む）で数えます。管理者として起動したときだけ数え、それ以外は「要管理者権限」と表示します。NTFS 以外・ロック中の BitLocker・複数のディスクにまたがるボリュームは対象外です。物理ディスク一覧には、シャドウコピーのあるボリュームとその数を表示します（なければ「なし」）。一覧を読み込むたびに、各ボリュームの先頭 64 KB と、シャドウコピーがあればその管理情報（1 個あたり 64 KB 程度）を読み取り専用で読みます。
-- 前回のトリム・VSS・ファイル削除時の TRIM は、行を選んだときの詳細欄、「取得開始前の確認」、保全ログ（TXT の［取得元］、JSON の `spec.source` の `vss_text`・`trim_text`・`delete_notify_text`）にも記録します。値は一覧を読み込んだ時点のものです。
-- 「ドライブの最適化」の一時停止: 物理保全とレスキュー保全では、前回のトリム（分からなければ予約タスクの前回の実行）に予約タスクの周期（標準は 7 日）を足して次回の予定を出します。予定が 24 時間以内か、保全の終了見込み（取得と検証）までに来るときは、保全の間だけ予約タスク `\Microsoft\Windows\Defrag\ScheduledDefrag` を無効にし、終わったら有効に戻します。
-  - 終了見込みは取得中も 1 分ごとに計算し直し、延びて予定に掛かるようになったらその時点で止めます。前回が分からないときも止めます。もともと無効なら触りません。ファイル削除時の TRIM（この PC の設定）は変えません。
-  - 予定が近いことは「3. 安全確認・取得開始」タブの確認結果に、止めたこと・戻したことは保全ログ（JSON の `defrag_pause`）に出ます。止めるには管理者権限が必要です。
-  - S-Imager が途中で終了して戻せなかったときは、次に S-Imager を起動したときに戻します。
-- 物理ディスク一覧と論理ボリューム一覧の高さは、ディスクの台数（8 台まで）とボリュームの数（5 個まで）に合わせて自動で決まります。それより多いときは一覧の中をスクロールします。境目はドラッグで動かせます。
-- 行を選ぶと、下の「詳細」タブに取得方式と詳細（インターフェースパス、インスタンス ID、固有 ID、パーティション表、取得できなかった情報）が表示されます。媒体の構成と中身の確認は「構成・中身」タブです。
-- 画面が小さいときは、「詳細」「構成・中身」の右上にある「別ウインドウで開く」で、この部分を別のウインドウに出せます。物理ディスクと論理ボリュームの一覧がその分広がります。「元の画面に戻す」で戻ります（次回の起動時も同じ状態で開きます）。一覧の高さは、物理ディスクの行（最大 8 台分）を先に確保します。
-- 物理ディスクの見出しに台数を出します（例: 物理ディスク（10 台））。画面が小さくて一覧に入りきらない台があるときは、見出しが赤字になり「一覧に入りきらない台があります。スクロールしてすべて確認してください」と出ます。
-- 「次回のトリム予定（予測）」: 詳細と「取得開始前の確認」に、前回のトリム（分からなければ予約タスクの前回の実行）＋予約タスクの周期から計算した次回の予定と、あと何時間かを表示します（例: 「前回のトリム 2026-12-07 21:00 ＋ 周期 7 日 → 次回予定 2026-12-14 21:00 頃（あと 1 日 11 時間）」）。Windows は予定の時刻を過ぎた後、パソコンが空いているときに実行するため、目安です。予約タスクが無効なときはその旨を表示します。
-- 取得方式はセクタ単位の全体取得です。物理ディスクではパーティションテーブルとパーティション外の領域を、ボリュームでは未割当領域を含みます。
-- RAID 論理ディスク・Storage Spaces・VHD は「OS から見える論理/仮想ディスク」であり、構成物理ディスク全体の取得ではない旨を表示します。
-- 選択した時点の識別情報（番号・デバイスパス・モデル・シリアル・固有 ID・容量・セクタサイズ・パーティション）を記録し、取得開始時とデバイスを開いた後に再照合します。
-- 「VSS 情報」ボタン（「中身を表示」の下）: 選択したディスク・ボリュームのボリュームシャドウコピー（VSS）の一覧を別画面に表示します。
-  ボリュームのセクタを読み取り専用で直接読み、VSS の管理情報を解析します（Windows の VSS サービス・vssadmin は使いません。管理者権限が必要）。
-  - 表示項目: 作成時刻（この PC の時刻帯と UTC）、シャドウ コピー ID、シャドウ コピー セット ID、種類、属性、元のコンピューター、サービス コンピューター、ストア ID。ボリュームごとに VSS ヘッダーのバージョン・差分領域の最大サイズ・ボリューム ID も表示します。
-  - No. は作成時刻の古い順の通し番号です。Windows の `HarddiskVolumeShadowCopyN` の番号とは別です。
-  - 種類・属性は vssadmin の英語表記（例: ClientAccessibleWriters、Persistent）で表示し、表のツールチップに意味を表示します。
-  - 対象は NTFS のみです。ロック中の BitLocker ボリュームは表示できません（ロック解除済みなら Windows が復号した内容から読みます）。
-  - 「CSV で保存」（UTF-8 BOM 付き、Excel でそのまま開けます）と「テキストでコピー」ができます。取得元と同じ物理ディスクには保存できません。
+### 2.1 Source
 
-### 2.2 取得設定
+- Physical disk list: PhysicalDrive number, program disk, vendor, model, serial number, capacity, logical / physical sector size, bus type, HDD/SSD, last retrim, VSS, number of partitions, BitLocker, read-only state, system disk.
+- "Program disk": shows "S-Imager" on the physical disk this S-Imager (EXE and bundled libraries) is on (also in the logical volume list). That disk cannot be the source. When you start S-Imager from a USB drive, the mark is on that USB drive.
+- Logical volume list: volumes without a drive letter are also listed, with the last retrim, the number of shadow copies (VSS), the physical disks they consist of and their BitLocker state.
+- "Last retrim": the last time this PC's Windows re-sent TRIM with "Optimize Drives" (in this PC's time zone). The physical disk list shows the most recent one among the disk's volumes, with its drive letter.
+  - It is read from Defrag event 258 (retrim) in the Application event log. An event is matched to a volume only when the drive letter and label match and this PC's optimizer statistics (registry `HKLM\SOFTWARE\Microsoft\Dfrg\Statistics`) have the same volume GUID (so that a different volume that later got the same drive letter is not mixed up).
+  - **These are this PC's records only.** Retrims while the evidence disk was used in another PC can only be found by analysing the event log of the Windows on that disk.
+  - The TRIM Windows sends each time files are deleted is not logged. "TRIM on file deletion (this PC's setting)" in the details shows whether this PC sends it (the same value as `fsutil behavior query DisableDeleteNotify`).
+  - Old events are removed from the event log, so "No record" does not prove that no retrim took place.
+- "VSS": the number of volume shadow copies, counted the same way as the "VSS info" button (reading the volume's sectors directly with a read-only handle). They are counted only when S-Imager is started as administrator; otherwise "Needs administrator" is shown. Volumes other than NTFS, locked BitLocker volumes and volumes spanning several disks are not covered. The physical disk list shows the volumes that have shadow copies and their number ("None" if there are none). Each time the lists are loaded, the first 64 KB of each volume and, if it has shadow copies, their management data (about 64 KB each) are read with a read-only handle.
+- The last retrim, VSS and TRIM on file deletion are also shown in the details when a row is selected, in the confirmation before starting the acquisition and in the acquisition log (TXT: [Source]; JSON: `vss_text`, `trim_text` and `delete_notify_text` in `spec.source`). The values are those at the time the lists were loaded.
+- Pausing "Optimize Drives": in physical and rescue acquisition, the next run is estimated as the last retrim (or, when it is not known, the scheduled task's last run) plus the task's interval (7 days by default). When that falls within 24 hours, or before the expected end of the acquisition (acquisition and verification), the scheduled task `\Microsoft\Windows\Defrag\ScheduledDefrag` is disabled during the acquisition only and enabled again afterwards.
+  - The expected end is recalculated every minute while acquiring; if it grows past the next run, the task is paused at that point. The task is also paused when the last run is not known. A task that was already disabled is left alone. The TRIM sent on file deletion (this PC's setting) is not changed.
+  - A near run is shown on the "3. Safety check / Start" tab; the pause and the restore are recorded in the acquisition log (`defrag_pause` in the JSON). Pausing needs administrator rights.
+  - If S-Imager ended before restoring the task, it is restored the next time S-Imager starts.
+- The heights of the physical disk list and the logical volume list follow the number of disks (up to 8) and volumes (up to 5); beyond that the list scrolls. The dividers can be dragged.
+- Selecting a row shows the acquisition method and the details (interface path, instance ID, unique ID, partition table, information that could not be obtained) in the "Details" tab below. The layout and contents of the medium are in the "Layout / contents" tab.
+- On a small screen, "Open in separate window" at the top right of "Details" / "Layout / contents" moves this part into its own window, so the physical disk and logical volume lists get more room. "Back to main window" puts it back (S-Imager opens the same way next time). The lists give the physical disk rows (up to 8 disks) their height first.
+- The physical disk heading shows the number of disks (e.g. Physical disks (10)). When the screen is too small for all of them, the heading turns red and says that some disks do not fit in the list and you should scroll to check them all.
+- "Next TRIM (estimate)": the details and the confirmation before starting the acquisition show the next run calculated from the last retrim (or, when it is not known, the scheduled task's last run) plus the task's interval, and how long until then (example: "Last retrim 2026-12-07 21:00 + interval 7 days -> next run around 2026-12-14 21:00 (in 1 d 11 h)"). Windows runs it when the PC is idle after the scheduled time, so it is an estimate. When the scheduled task is disabled, that is shown instead.
+- The acquisition method is a full sector-by-sector acquisition. For a physical disk it includes the partition table and the areas outside partitions; for a volume it includes unallocated space.
+- For RAID logical disks, Storage Spaces and VHDs, S-Imager shows that they are "logical / virtual disks as seen by the OS" and that acquiring them is not an acquisition of the underlying physical disks.
+- The identification at the time of selection (number, device path, model, serial number, unique ID, capacity, sector size, partitions) is recorded and checked again when the acquisition starts and after the device has been opened.
+- "VSS info" button (below "Show contents"): shows the Volume Shadow Copies (VSS) of the selected disk or volume in a separate window.
+  It reads the volume sectors directly and read-only and parses the VSS metadata (the Windows VSS service and vssadmin are not used; administrator rights are required).
+  - Shown: creation time (this PC's time zone and UTC), shadow copy ID, shadow copy set ID, type, attributes, originating machine, service machine, store ID. Per volume it also shows the VSS header version, maximum diff area size and volume ID.
+  - No. counts from the oldest creation time. It is not the Windows `HarddiskVolumeShadowCopyN` number.
+  - Type and attributes use vssadmin's English names (e.g. ClientAccessibleWriters, Persistent); the table tooltips explain them.
+  - NTFS only. A locked BitLocker volume cannot be shown (an unlocked one is read through the content Windows decrypts).
+  - "Save as CSV" (UTF-8 with BOM, opens directly in Excel) and "Copy as text". Saving to the same physical disk as the source is refused.
 
-| 項目 | 説明 |
+### 2.2 Settings
+
+| Item | Description |
 |---|---|
-| イメージ形式 | E01 / RAW / AFF4 |
-| 圧縮方式 | E01: Deflate・なし / AFF4: Deflate・Snappy・LZ4・なし / RAW: なし |
-| 圧縮レベル | Deflate のレベル（1=高速 〜 9=高圧縮） |
-| 分割サイズ | E01（.E01, .E02 …）と RAW（.001, .002 …）。**既定 50 GiB**（51200 MiB。組織ごとに変更可、9 章）。0 で分割なし。イメージ変換の分割サイズも同じ値から始まります。分割サイズは取得速度に影響しません（実測で差はノイズの範囲内） |
-| 保存先 | 保存フォルダとファイル名（拡張子なし）。同名ファイルがあれば上書きせず停止。作るファイルの名前（ログ・鍵のファイル・分けて取る部分を含む）が Windows の上限 255 文字を超えるとき、または Windows の予約名（CON・PRN・AUX・NUL・COM0〜9・LPT0〜9）のときも、開始前の安全確認で止め、ファイル名を何文字までにすればよいかを表示します。ファイル名は取得元を選ぶと「日付_」（例 `20261213_`）が入ります。「モデル」で選んだディスクのモデル名を後ろに付けられます（空白などは `_` に置き換え。例 `20261213_Samsung_SSD_870_EVO_1TB`）。レスキュー保全も同じです。保存フォルダはエクスプローラーからフォルダを欄へドラッグしても指定できます（ファイルを落とすと、そのファイルのあるフォルダ）。作業フォルダ・ログ保存先・AFF4 分散保存先、各タブの保存先フォルダも同じです |
-| AFF4 分散保存 | 2 か所以上指定時、ボリュームを分けて同時書き込み（ストライプ）。解析時は全ファイルが必要。一覧で選んで「削除」（または Delete キー）で外せます。形式が AFF4 以外のときは追加・削除できません |
-| 作業フォルダ | 一時ファイル（TEMP/TMP をここに向けます）・設定・キャッシュ。既定は EXE と同じフォルダ内 `work` |
-| ログ保存先 | TXT/JSON ログ。既定は「ログをイメージの保存先フォルダに保存する」（各タブの保存先フォルダ）。オフにすると指定したフォルダ（初期値は EXE と同じフォルダ内 `logs`） |
-| 読み込みキュー深度 | 同時に発行する非同期読み込み数（HDD 1〜2、NVMe 8 以上目安） |
-| 圧縮ワーカー数 | 並列圧縮スレッド数 |
-| バッファ上限 | 読み込み済み未処理データのメモリ上限（超えると読み込みを待たせます） |
-| ハッシュ | MD5 / SHA-1（E01 digest に格納）/ SHA-256。既定は 3 つとも取得します（形式を変えても変わりません）。組織の既定値（9 章）で変えられます |
-| 検証 | 取得後に再読込して比較。独立リーダー = E01: libewf、AFF4: pyaff4。読み込み・MD5・SHA-256 を並列に実行（並列数は圧縮ワーカー数）。検証中は速度・残り時間・完了予定時刻、終了後は検証の開始/終了時刻と所要時間を表示・記録。E01・AFF4 では、イメージファイルごとのハッシュ（コンテナハッシュ）も計算するかを「検証のとき、イメージファイルごとのハッシュも計算する」で選べます（既定はオン。ファイルをもう一度読むため時間がかかります。オフにすると計算も表示もしません。組織の既定値でも決められます、9 章） |
+| Image format | E01 / RAW / AFF4 |
+| Compression | E01: Deflate, none / AFF4: Deflate, Snappy, LZ4, none / RAW: none |
+| Compression level | Deflate level (1 = fastest to 9 = highest compression) |
+| Segment size | E01 (.E01, .E02 ...) and RAW (.001, .002 ...). **Default 50 GiB** (51200 MiB; can be changed per organization, chapter 9). 0 = no splitting. Image conversion starts from the same value. The segment size does not affect the acquisition speed (measured differences were within noise) |
+| Destination | Destination folder and file name (without extension). If a file with the same name exists, S-Imager stops instead of overwriting. When a name of a file to be made (logs, key files and the parts taken separately included) would go past the Windows limit of 255 characters, or is a Windows reserved name (CON, PRN, AUX, NUL, COM0-9, LPT0-9), the safety check before the start stops and shows how many characters the file name may have. When a source is chosen, the file name starts as "date_" (e.g. `20261213_`). "Model" adds the model name of the selected disk to the end (spaces and similar characters become `_`, e.g. `20261213_Samsung_SSD_870_EVO_1TB`). Rescue acquisition works the same way. The destination folder can also be set by dragging a folder from Explorer onto the field (dropping a file sets the folder it is in). The same works for the work folder, the log folder, the AFF4 distributed destinations and the destination folder of each tab |
+| AFF4 distributed output | With two or more locations, the volumes are written simultaneously (striped). All files are needed for analysis. Select a location and press "Remove" (or the Delete key) to take it off the list. Locations cannot be added or removed unless the format is AFF4 |
+| Work folder | Temporary files (TEMP/TMP are redirected here), settings, cache. Default: `work` in the folder of the EXE |
+| Log folder | TXT/JSON logs. Default: "Save the log in the image destination folder" (the destination folder of each tab). When turned off, the specified folder is used (initially `logs` in the folder of the EXE) |
+| Read queue depth | Number of asynchronous reads issued at the same time (guideline: HDD 1-2, NVMe 8 or more) |
+| Compression workers | Number of parallel compression threads |
+| Buffer limit | Memory limit for data that has been read but not yet processed (reading waits when it is exceeded) |
+| Hashes | MD5 / SHA-1 (stored in the E01 digest) / SHA-256. All three are taken by default (changing the format does not change them). The organization defaults (chapter 9) can change this |
+| Verification | Re-reads the image after acquisition and compares. Independent readers: E01 libewf, AFF4 pyaff4. Reading, MD5 and SHA-256 run in parallel (as many as the compression workers). During verification the speed, remaining time and estimated completion time are shown; afterwards the start / end time and duration of the verification are shown and recorded. For E01 and AFF4, "When verifying, also compute the hash of each image file" chooses whether the hash of each image file (container hash) is computed as well (on by default; it takes longer because the files are read once more; when off, it is neither computed nor shown; it can also be set in the organization defaults, chapter 9) |
 
-### 2.3 安全確認・取得開始
+### 2.3 Safety check and start
 
-右側に「取得開始前の確認」（ディスク番号、モデル、シリアル、容量、セクタサイズ、実行ファイル、保存先、作業領域、ログ、BitLocker、取得方式、形式、圧縮、分割、ハッシュ、検証、書き込み防止状態）が表示されます。
+On the right, the "Confirmation before starting the acquisition" panel shows the disk number, model, serial number, capacity, sector size, executable, destination, work area, log, BitLocker, acquisition method, format, compression, segment size, hashes, verification and write-protection state.
 
-左の表の判定:
+Verdicts in the table on the left:
 
-| 表示 | 意味 |
+| Display | Meaning |
 |---|---|
-| 緑 SAFE | 安全条件を確認済み |
-| 赤 UNSAFE | 禁止条件に該当（例: 取得元と同一物理ディスク） |
-| 黄 UNKNOWN | 情報が取れず判定不能（SAFE とは扱いません） |
+| Green SAFE | The safety condition has been confirmed |
+| Red UNSAFE | A prohibited condition applies (e.g. the same physical disk as the source) |
+| Yellow UNKNOWN | Information could not be obtained, so it cannot be determined (not treated as SAFE) |
 
-保存先のファイルシステムと空き容量も照合します。
-- 保存先が FAT32 等で、1 ファイルが 4 GiB を超える設定（分割サイズ 4 GiB 超、分割なし、AFF4）は開始できません。FAT32 に保存する場合は分割サイズを 4095 MiB 以下にしてください。
-- 非圧縮（RAW・E01 なし・AFF4 なし）で空き容量が取得元の容量より少ない場合は開始できません。圧縮形式の場合は、容量不足になる可能性を注記します。
+The file system and free space of the destination are also checked.
+- If the destination is FAT32 or similar and a single file would exceed 4 GiB (segment size over 4 GiB, no splitting, AFF4), acquisition cannot start. When saving to FAT32, set the segment size to 4095 MiB or less.
+- Without compression (RAW, E01 none, AFF4 none), acquisition cannot start if the free space is smaller than the source capacity. With compression, a note says that space may run out.
 
-照合する項目: 取得元の同一性、管理者権限、実行ファイル（EXE・同梱 DLL・インタープリター）の物理ディスク、保存先（各分散保存先）、作業フォルダ、ログ、一時ファイル、設定、キャッシュ、エンジンプロセスの作業領域、クラッシュダンプ出力先、環境変数 TEMP/TMP、GetTempPath、Windows エラー報告 LocalDumps（設定時）、出力ファイル名の重複。
+Items checked: identity of the source, administrator rights, the physical disk of the executables (EXE, bundled DLLs, interpreter), the destination (each distributed destination), work folder, log, temporary files, settings, cache, work area of the engine process, crash dump location, the TEMP/TMP environment variables, GetTempPath, Windows Error Reporting LocalDumps (when configured), duplicate output file names.
 
-書き込む先が仮想ディスク（VHD/VHDX をマウントしたドライブ）の上にあるときは、その VHD ファイルが置かれている物理ディスクも書き込み先に含めて照合します（VHD の中の VHD もたどります）。たとえば C: に置いた VHD をマウントした O: を保存先にすると、Windows のあるディスクへの書き込みとして UNSAFE になります。実体ファイルの場所を確認できないときは UNKNOWN です。
+Network destinations (UNC paths, network drives):
+- A network drive is resolved to its real UNC path.
+- If the server name is this PC itself (localhost, own host name, own IP, 127.x, ::1, wsl$), it is treated as a **loopback share**: the real path of the share is resolved and checked as a local disk. If it cannot be identified, the result is UNKNOWN.
+- Only a server confirmed to be an independent remote server is SAFE (with a note that the internal configuration of a NAS cannot be checked). If the source is an iSCSI or virtual disk, the possibility of the same medium cannot be excluded, so the result is UNKNOWN. However, if the source is a mounted VHD or VHDX and its file is confirmed to be on an internal or USB-connected disk of this PC, the result is SAFE (the location of the file is shown).
 
-ネットワーク保存先（UNC・ネットワークドライブ）:
-- ネットワークドライブは実際の UNC に解決します。
-- サーバー名がこの PC 自身（localhost、自ホスト名、自 IP、127.x、::1、wsl$）なら**ループバック共有**として共有の実体パスを求め、ローカルディスクとして照合します。実体を特定できなければ UNKNOWN。
-- 独立したリモートサーバーと確認できた場合のみ SAFE（NAS 内部構成は確認できない旨を表示）。取得元が iSCSI・仮想ディスク等の場合は同一媒体の可能性を排除できないため UNKNOWN。ただし取得元がマウントした VHD・VHDX で、その実体ファイルがこの PC の内蔵・USB 接続のディスクにあると確認できた場合は SAFE（実体ファイルの場所を表示）。
+When a place that will be written is on a virtual disk (a drive of a mounted VHD/VHDX), the physical disks that hold the VHD file are checked as well (nested VHDs are followed). For example, O: of a VHD stored on C: as the destination is a write to the Windows disk and is UNSAFE. When the location of the file cannot be determined, the result is UNKNOWN.
 
-### 2.4 取得中
+### 2.4 During acquisition
 
-- 取得エンジンは GUI と別プロセスで動作し、GUI は固まりません。
-- 「取得中止」で安全に停止します（イメージは `*.partial` のまま、`INCOMPLETE` 扱い）。
-- 取得が終わると、検証が自動で始まります。このときボタンは「検証を止める（取得は完了済み）」に変わり、押すと確認なしですぐ止まります（イメージと保全ログはそのまま残ります）。論理保全・メモリ保全・レスキュー保全も同じです（論理保全では、コンテナを確定した後の時刻サーバーへの問い合わせとコンテナのハッシュ計算の間も、このボタンになります）。
-- 取得が終わった時点で「中身を確認」が押せるようになります。検証中でも、取得したイメージの中のファイルを一覧で見られます（2.7 節）。論理保全では、AFF4-L コンテナを確定した時点で押せます。
-- 取得元が切断された場合、同じ番号に別媒体が再接続されても自動継続しません（開いたハンドルを使い続けるため、別媒体は読まれません）。
-- 保存先の容量不足・切断はその時点で停止します。
-- 保存先が 1 か所のとき、取得を始めて 10 分ほど経っても保存先の書き込みが追いつかない状態が続き、保存先を 2 台にしてやり直したほうが 1 時間以上（かつ残り時間の 3 割以上）早く終わる見込みなら、進捗バーの下に黄色で見込みを表示し、音声でも知らせます（1 回だけ）。例: 「保存先の書き込みが追いついていません。保存先を 2 台にしてやり直すと、約 3 時間 早く終わる見込みです（このまま続けると残り約 8 時間、2 台でやり直すと約 5 時間）」。取得は止めません。やり直すかどうかはその場で決めます。2 台に分けるには AFF4 の分散保存（2.2 節）を使います。持ち運び用 SSD は書き始めだけ速い製品があるため、始める前ではなく取得中の実際の速さで判断します。
+- The acquisition engine runs in a process separate from the GUI, so the GUI does not freeze.
+- "Cancel acquisition" stops safely (the image stays `*.partial` and is treated as `INCOMPLETE`).
+- When the acquisition ends, verification starts automatically. The button then reads "Stop verification (acquisition is complete)" and stops it at once, without a question (the image and the acquisition log stay as they are). Logical, memory and rescue acquisition work the same way (in logical acquisition the button also reads so while the time server is queried and the container hashes are computed, after the container has been finalized).
+- From the end of the acquisition, "View contents" lists the files inside the acquired image, also while it is being verified (section 2.7). In logical acquisition it becomes available as soon as the AFF4-L container has been finalized.
+- If the source is disconnected, the acquisition does not continue automatically even if another medium is connected under the same number (the opened handle continues to be used, so the other medium is never read).
+- Running out of space on, or disconnection of, the destination stops the acquisition at that point.
+- With a single destination, if about 10 minutes into the acquisition the destination still cannot keep up with writing, and restarting with two destinations is expected to finish at least 1 hour sooner (and at least 30% of the remaining time), the estimate is shown in yellow below the progress bar and announced by voice (once). Example: "The destination cannot keep up. Restarting with two destinations should finish about 3 hours sooner (continuing: about 8 hours left; restarting with two destinations: about 5 hours)". The acquisition is not stopped; whether to restart is decided on the spot. To split across two destinations, use AFF4 distributed output (section 2.2). Some portable SSDs are fast only at the start of a write, so the decision uses the actual speed during the acquisition, not a measurement before it starts.
 
-### 2.5 結果と検証
+### 2.5 Result and verification
 
-| 検証結果 | 意味 |
+| Verification result | Meaning |
 |---|---|
-| PASS | 再読込して復元したデータのハッシュが取得時と一致 |
-| FAIL | 不一致、破損、読み込み失敗、または確定したイメージファイルが検証の前後で別のファイルに置き換わった・サイズが変わった |
-| INCOMPLETE | 取得・検証が完了していない（ファイル欠落を含む） |
-| NOT_VERIFIED | 検証を実施していない |
-| SKIPPED | 検証を止めた |
+| PASS | The hash of the data restored by re-reading matches the acquisition hash |
+| FAIL | Mismatch, damage or read failure, or a finalized image file was replaced by another file or changed in size before or during verification |
+| INCOMPLETE | Acquisition or verification did not complete (including missing files) |
+| NOT_VERIFIED | Verification was not performed |
+| SKIPPED | Verification was stopped |
 
-結果タブの「イメージ検証」を押すと、「イメージ検証」タブに切り替わり、取得したイメージと、取得ログにあるそのイメージの照合値（MD5・SHA-1・SHA-256）が入った状態になります。そのまま「検証開始」で検証できます。複数のイメージを取ったときは、押すとイメージの一覧が出ます。
+"Verify Image" on the result tab switches to the "Verify Image" tab with the acquired image and its reference values from the acquisition log (MD5, SHA-1, SHA-256) filled in, so you can start the verification right away. When several images were made, it shows a list of them.
 
-物理・論理・メモリ・レスキュー保全の画面とログには、検証の結果は PASS か FAIL が出たときだけ載せます。検証をしない設定のときや、検証を止めたときは、結果タブ・ログとも取得の結果だけになります。
+On the physical, logical, memory and rescue acquisition screens and in their logs, a verification result appears only when it is PASS or FAIL. When verification is turned off or stopped, the result tab and the logs show the acquisition result only.
 
-分割したイメージ（E01 の .E02 以降など）を完成名に変える途中で失敗した場合は、すでに変えたファイルも `.partial` に戻し、結果は FAILED になります。戻せなかったファイルがあれば、「完成名のまま残っているファイル（完成品ではありません）」としてログと画面に名前が出ます。
+If renaming a split image (E01 .E02 and later, etc.) to its final names fails part-way, the files already renamed are put back to `.partial` and the result is FAILED. Any file that could not be put back is listed in the log and on screen as a file "that remains under the final name (it is NOT a finished image)".
 
-論理保全の manifest.csv と VSS 情報の CSV では、`=` `+` `-` `@` で始まる値の先頭に `'` を付けています（Excel が数式として実行しないため）。元の値は manifest.json にそのまま残っています。
+In the logical acquisition manifest.csv and the VSS information CSV, values starting with `=` `+` `-` `@` get a leading `'` so that Excel does not run them as formulas. manifest.json keeps the original values.
 
-「取得時ハッシュ」は取得元から読んだデータ（読み取りエラー箇所はゼロ埋め）のハッシュ、「コンテナ SHA256」は E01/AFF4 ファイル自体のハッシュです。両者は別物です。
+The "acquisition hash" is the hash of the data read from the source (read-error areas zero-filled); "Container SHA256" is the hash of the E01/AFF4 files themselves. They are different things.
 
-レスキュー保全で読めなかった範囲があると、その範囲にデータがあるファイルを調べ、結果タブとログの［読めていない範囲に当たるファイル］に件数を、ログ保存先の `<名前>.rescue.affected_files.csv` に一覧を出します。BitLocker で暗号化されたパーティションは、保存先のフォルダにある鍵のファイル（`.bitlocker.txt`・`.fvek`・`.BEK`）で開けたときに、復号した中身で調べます（BitLocker がボリュームの先頭から移したセクタは、ボリュームの先頭として扱います。BitLocker のヘッダーとメタデータの領域は「BitLocker の管理領域（ヘッダー・メタデータ）」として 1 回だけ数え、ファイルのデータにも空き領域にも数えません）。開けなかったときは、結果タブに「BitLocker の鍵を指定して、読めなかったファイルを調べる…」が出ます。後から見つかった鍵のファイル・回復パスワード・BitLocker のパスワードを指定すると調べ直し、一覧を `<名前>.rescue.affected_files_recheck.csv`（2 回目からは `_recheck_2` など）に書きます。救出のログは変えません。ログ保存先が取得元と別のディスクだと確かめられないとき（ログが見つからないときを含む）は CSV を書かず、当たったファイルを結果タブに表示します。
+When a rescue acquisition leaves unread ranges, the files with data in those ranges are looked up: the count appears on the result tab and in [Files in the ranges not read] of the log, and the list goes to `<name>.rescue.affected_files.csv` in the log folder. A BitLocker-encrypted partition is looked up in its decrypted contents when a key file in the destination folder (`.bitlocker.txt`, `.fvek`, `.BEK`) opens it (sectors BitLocker moved from the start of the volume are treated as the start of the volume; the BitLocker header and metadata areas are counted once as "BitLocker management area (header and metadata)", neither as file data nor as free space). When it cannot be opened, the result tab shows "Check unread files with a BitLocker key…". Give a key file, recovery password or BitLocker password found later, and the files are looked up again; the list goes to `<name>.rescue.affected_files_recheck.csv` (`_recheck_2` and so on from the second time). The rescue logs are not changed. When the log folder cannot be confirmed to be on a disk other than the source (including when the log is not found), no CSV is written and the files hit are shown on the result tab.
 
-### 2.6 終了を音で知らせる
+### 2.6 Completion sound
 
-- 物理・論理・メモリ・レスキュー保全が終わると、音声で知らせます（例: 「Acquisition of CASE001.E01 is complete.」）。結果タブの見出しの 1 行目にも「CASE001.E01 の保全が完了しました」と表示します。
-- 物理保全で検証をする設定のときは 2 回知らせます。取得が終わった時点ですぐ「CASE001.E01 の保全が完了しました。続けて検証しています」、検証が終わったら「CASE001.E01 の検証が完了しました。一致しています」（不一致なら「検証が一致しませんでした」）。検証を止めたときは 2 回目は鳴らしません。BitLocker の A/B 方式のように複数のイメージを続けて取るときは、最後のイメージの取得が終わった時点で 1 回目を知らせます。
-- 知らせる内容は結果によって変わります: 完了 ／ 完了（注意事項あり: 読み取りエラーなど）／ 検証不一致 ／ 中止 ／ 完了せず。安全確認で開始しなかったときは鳴らしません。
-- 「取得設定」→「終了の知らせ」で、音で知らせるか、知らせる言語（英語・日本語、既定は英語）、イメージ名も読み上げるか、拡張子も読むか、読む声を選べます。変えた時点で保存され、次回もそのまま使います。「試しに鳴らす」で確認できます。
-- 読み上げには Windows に入っている声を使います。日本語の声が無い PC では英語の文を英語の声で読みます。声が無い PC、または読み上げが始まらない・終わらないときは、Windows の通知音を鳴らします。スピーカーが無い・消音のときは鳴りませんが、画面の表示は変わりません。
+- When a physical, logical, memory or rescue acquisition ends, S-Imager announces it by sound (e.g. "Acquisition of CASE001.E01 is complete."). The first line of the result banner also shows "Acquisition of CASE001.E01 is complete".
+- In a physical acquisition with verification, there are two announcements: right when the acquisition ends, "Acquisition of CASE001.E01 is complete. Verification is running.", and when the verification ends, "Verification of CASE001.E01 is complete. The image matches." (or "verification failed"). Nothing more is played when verification is stopped. When several images are made one after another (BitLocker methods A/B), the first announcement comes when the last image has been acquired.
+- The announcement depends on the result: complete / complete with warnings (read errors, etc.) / verification failed / cancelled / did not complete. Nothing is played when the safety check stopped the acquisition before it started.
+- Under "Completion sound" in the settings you can choose whether to play it, the language (English or Japanese, English by default), whether to read out the image name and its extension, and the voice. Changes are saved at once and used next time as well. "Play a test" plays a sample.
+- The announcement is read out with a voice installed in Windows. On a PC without a Japanese voice the English sentence is read with an English voice. On a PC without any voice, or when the read-out does not start or does not end, the Windows notification sound is played instead. Nothing is heard without speakers or when muted; the screen is the same either way.
 
-### 2.7 取得したイメージの中身を確認する
+### 2.7 Viewing the contents of an acquired image
 
-取得した E01・AFF4・RAW・VHD・VHDX と、論理保全の AFF4-L の中のファイルを、マウントせずに一覧で見られます。イメージは読み取り専用で開き、変更しません。
+The files inside an E01, AFF4, RAW, VHD or VHDX image, and inside an AFF4-L container of a logical acquisition, can be listed without mounting it. The image is opened read-only and never changed.
 
-- 物理保全: 取得が終わると、取得中タブと結果タブの「中身を確認」が押せるようになります（検証中も使えます）。複数のイメージを取ったときは、押すとイメージの一覧が出ます。
-- 論理保全: AFF4-L コンテナを確定すると、取得中タブと結果タブの「中身を確認」が押せるようになります（検証中も使えます）。コンテナに入れたファイルを、取得元のパスどおりのフォルダに並べて表示します（ファイルの入っていないフォルダは出ません。更新日時は取得元の記録を PC の時刻で表示）。
-- 「イメージ検証」タブ: 「参照…」で選ぶか、イメージをタブへドラッグしてから「中身を確認」を押します（AFF4-L も同じです）。
-- 窓は最大化でき、大きさも自由に変えられます（開いたときは画面の 85% の大きさ）。
-- 画面の左がフォルダとファイルの一覧（NTFS・FAT・exFAT など。削除済みのエントリは灰色）で、フォルダの中は全件を表示します。右が選んだファイルの中身です。
-  - 文字のファイル: 先頭 1 MiB を表示し、下へスクロールすると続きを読み込みます。「最後まで読み込む」で終わりまで一度に読み込めます。
-  - それ以外のファイル: 16 進で表示します。ファイルの終わりまでスクロールでき、見えている部分だけを読みます。「オフセット」に 16 進の位置を入れて「移動」でその位置へ飛べます。右クリックで表示中の行をコピーできます。
-  - 画像（JPEG・PNG・BMP・GIF）: 大きさに関係なく全体を読んで表示します。
-  - 文字や画像のファイルも「16 進で表示」で 16 進に切り替えられます。
-- **BitLocker**: イメージと同じフォルダにある鍵のファイル（S-Imager が保全時に作る `<名前>.bitlocker.txt`・`.fvek`・`.BEK`）を自動で読み、開けたパーティションは復号して表示します。保護オフ（クリアキー）のボリュームは鍵なしで開きます。開けないときは「鍵を指定…」で回復パスワード・BitLocker のパスワード・鍵のファイルを指定するか、鍵のファイルをこの窓へドラッグします。パーティション名の後ろに「（BitLocker・回復パスワードで復号）」のように、何で開いたかを表示します。
-- 鍵・パスワードはこの窓のメモリの中だけで使い、ログやファイルには書きません。
-- 対応する暗号化方式は XTS-AES-128/256、AES-128/256（CBC）です。
+- Physical acquisition: when the acquisition ends, "View contents" on the progress and result tabs becomes available (also during verification). When several images were made, it shows a list of them.
+- Logical acquisition: once the AFF4-L container has been finalized, "View contents" on the progress and result tabs becomes available (also during verification). The files in the container are shown in folders that follow their source paths (folders that hold no file are not shown; modification times are those recorded from the source, shown in this PC's time zone).
+- "Verify Image" tab: choose the image with "Browse..." or drag it onto the tab, then press "View contents" (AFF4-L too).
+- The window can be maximized and resized freely (it opens at 85% of the screen).
+- The left side lists folders and files (NTFS, FAT, exFAT, etc.; deleted entries in grey); every entry of a folder is listed. The right side shows the content of the selected file.
+  - Text files: the first 1 MiB is shown, and more is loaded as you scroll down. "Load to the end" loads the rest at once.
+  - Other files: shown in hex. You can scroll to the end of the file; only the part on screen is read. Enter a hex position in "Offset" and press "Go" to jump there. Right-click to copy the lines shown.
+  - Images (JPEG, PNG, BMP, GIF): the whole file is read and shown, whatever its size.
+  - Text and image files can also be switched to hex with "Show in hex".
+- **BitLocker**: key files in the image's folder (`<name>.bitlocker.txt`, `.fvek` and `.BEK`, made by S-Imager during acquisition) are read automatically, and the partitions they open are shown decrypted. Volumes with protection off (clear key) open without a key. Otherwise use "Specify keys..." to give a recovery password, the BitLocker password or key files, or drag key files onto the window. The partition name shows what opened it, e.g. "(BitLocker, decrypted with recovery password)".
+- Keys and passwords are used only in this window's memory and are never written to logs or files.
+- Encryption methods: XTS-AES-128/256 and AES-128/256 (CBC).
 
 ## 3. BitLocker
 
-| 取得方法 | 選択するもの | 内容 |
+| Acquisition method | What to select | Content |
 |---|---|---|
-| 暗号化状態の物理ディスク取得 | 物理ディスク | 暗号化セクタをそのまま取得。解除・無効化・復号は一切しません |
-| 復号済み論理ボリューム取得 | ロック解除済みのボリューム | Windows の BitLocker 復号を経由したボリュームのセクタ。**物理ディスク全体の取得ではありません** |
+| Physical disk acquisition in encrypted state | The physical disk | The encrypted sectors are acquired as they are. Nothing is unlocked, disabled or decrypted |
+| Acquisition of the decrypted logical volume | An unlocked volume | The sectors of the volume as decrypted by Windows BitLocker. **This is not an acquisition of the whole physical disk** |
 
-BitLocker の判定根拠（物理ディスク上の `-FVE-FS-` シグネチャ、WMI、Shell プロパティ）は詳細欄に表示されます。
+The basis of the BitLocker detection (the `-FVE-FS-` signature on the physical disk, WMI, Shell properties) is shown in the details.
 
-### 回復キーの取得（読み取りのみ）
+### Reading recovery keys (read-only)
 
-物理保全・論理保全・メモリ保全の各設定にある「BitLocker の回復キーを取得する」（既定オン）で、取得対象のボリュームの回復パスワード（48 桁）と外部キー（BEK）を取得します。対象は、物理保全ではディスク上の全ボリューム（ボリューム選択ではそのボリューム）、論理保全では取得元があるボリューム、メモリ保全ではこの PC の全 BitLocker ボリュームです（保存先のディスクのボリュームは対象外）。管理者権限とロック解除が必要で、WMI（Win32_EncryptableVolume）の読み取りのみを使い、保護の一時停止・変換・ロック解除などは一切行いません。WMI が使えない場合は PowerShell の Get-BitLockerVolume（読み取りのみ。外部キーは取得できません）に切り替えます。
+"Acquire BitLocker recovery keys" (on by default) in the settings of the Physical, Logical and Memory tabs reads the recovery password (48 digits) and external keys (BEK) of the volumes concerned. The volumes are: for physical acquisition, all volumes on the disk (when a volume is selected, that volume); for logical acquisition, the volumes that hold the sources; for memory acquisition, all BitLocker volumes of this PC (volumes on the destination disk are excluded). Administrator rights and unlocked volumes are required. Only read access to WMI (Win32_EncryptableVolume) is used; protection is never suspended, and nothing is converted or unlocked. If WMI cannot be used, PowerShell's Get-BitLockerVolume (read-only; external keys cannot be obtained) is used instead.
 
-- 保存先に `<ファイル名>.bitlocker.txt`（UTF-8 BOM 付き）と、外部キーがあれば `<ファイル名>.<プロテクターID>.BEK` を新規作成します（既存ファイルは上書きしません）。回復パスワードの形式（8 グループ×6 桁、各グループは 11 の倍数かつ 720896 未満）を検査し、不正なものは保存せず取得失敗として記録します。
-- 通常のログ（TXT/JSON）には回復パスワード・キーのバイト列を記録しません。ボリュームごとの状態、プロテクターの種別と ID、回復パスワードを取得できたか、別ファイルの場所と SHA-256 を記録します。
-- 取得タイミング: 物理保全はメモリ保全（有効時）の後・ディスクを開く前、論理保全は取得開始前、メモリ保全はメモリイメージの後です。
+- `<name>.bitlocker.txt` (UTF-8 with BOM) and, if there are external keys, `<name>.<protector ID>.BEK` are newly created at the destination (existing files are never overwritten). The format of the recovery password (8 groups of 6 digits; each group a multiple of 11 and less than 720896) is checked; an invalid one is not saved and is recorded as a failure.
+- The normal logs (TXT/JSON) contain neither recovery passwords nor key bytes. They record the state of each volume, the protector types and IDs, whether a recovery password was obtained, and the location and SHA-256 of the separate files.
+- Timing: physical acquisition — after the memory acquisition (when enabled) and before the disk is opened; logical acquisition — before the acquisition starts; memory acquisition — after the memory image.
 
-### ディスクを開く鍵（FVEK）の照合
+### Checking the volume encryption key (FVEK)
 
-回復キーの取得に続けて、ロック解除済みの BitLocker ボリュームごとに、ディスクを開く鍵（FVEK）を取り出し、本当に開けるかを確かめます。「回復キーをコマンドで表示しても出ないのに、取ったイメージは暗号化されている」場合（保護オフ・有効化待ちで回復パスワードがない、TPM だけで保護されている等）でも、イメージを後から開けるようにするためです。
+After the recovery keys, the volume encryption key (FVEK) of each unlocked BitLocker volume is obtained and checked. This keeps the image openable later even when "showing the recovery key with a command shows nothing, yet the acquired image is encrypted" (protection off or waiting for activation without a recovery password, protection by TPM only, etc.).
 
-- 鍵の出どころ（この順に試します）: ① クリアキー（保護オフの間、ディスク上に保護されずに置かれている鍵）、② 取得した回復パスワード、③ 取得した外部キー（BEK）、④ メモリ（①〜③で見つからなかったボリュームだけ。メモリの中の AES の鍵を探し、そのボリュームを開けるものを選びます。数 GB で数分かかります）。メモリ保全と、物理保全で「ディスクの取得の前にメモリも保全する」を選んだときは、保存したメモリイメージから探します。物理保全でこのチェックを選んでいないときは、メモリを直接読んで探し、メモリのイメージは保存しません。
-- 照合: 物理ディスクから読んだ暗号化されたセクタをその鍵で復号し、Windows が返す内容と同じになるかを比べます。移動されたブートセクタ（ボリュームの先頭）と、ボリューム全体に散らばる 24 か所です。暗号化されていないセクタ（使用領域のみ暗号化の空き領域など）は比較から外します。すべて一致したときだけ「確認済み」とします。
-- 確認済みの鍵だけを、保存先に `<ファイル名>.<ドライブ>.fvek`（dislocker の `-k` に渡せる形式: 暗号化方式 2 バイト＋鍵 64 バイト）として新規作成します。通常のログには鍵を書かず、結果（確認済み／一致しない／鍵が見つからない）・鍵の出どころ・比較したセクタ数・ファイルの場所と SHA-256 を記録します。
-- 対応する暗号化方式: XTS-AES-128/256、AES-128/256（CBC）。Windows 7 以前の Diffuser 付き AES は「未対応の暗号化方式」と記録します。
-- 読み取りのみです。保護・変換・ロックの状態は変えません。
-- 物理保全で、ロック解除済みの BitLocker ボリュームに回復パスワードが無い（TPM だけで保護されている等）ときは、メモリから鍵を探し、見つかった鍵を `.fvek` に保存します。メモリを直接読むときは、同梱の WinPmem ドライバを S-Imager 専用のサービス名で読み込み、探し終えたら解放・登録削除し、取り出したドライバファイルも消します。この操作は保全ログの［メモリからの鍵の探索（メモリのイメージは保存していません）］に記録します。
-- メモリからも鍵が見つからないときは、そのボリュームを Windows が復号した状態で取得し、結果の画面に「注意: ディスクを開く鍵を確かめられなかったため、Windows が復号した状態で取得したボリュームがあります」と表示します。
+- Key sources, tried in this order: (1) the clear key (left unprotected on the disk while protection is off), (2) the recovery passwords obtained, (3) the external keys (BEK) obtained, (4) the memory (only for volumes not opened by 1-3: AES keys in the memory are searched for and the one that opens the volume is picked; a few minutes for several GB). In memory acquisition, and in physical acquisition with "Also capture memory before the disk" selected, the saved memory image is searched. In physical acquisition without that checkbox, the memory is read directly and no memory image is saved.
+- Check: encrypted sectors read from the physical disk are decrypted with the key and compared with what Windows returns: the relocated boot sector (start of the volume) and 24 places spread over the volume. Unencrypted sectors (e.g. free space with used-space-only encryption) are left out of the comparison. Only when all of them match is the key "verified".
+- Only verified keys are saved, as `<name>.<drive>.fvek` at the destination (the format dislocker's `-k` accepts: 2-byte encryption method followed by the 64-byte key; never overwritten). The normal logs contain no key; they record the result (verified / does not match / key not found), the key source, the number of sectors compared, and the file location and SHA-256.
+- Encryption methods: XTS-AES-128/256 and AES-128/256 (CBC). AES with Diffuser (Windows 7 and earlier) is recorded as an unsupported encryption method.
+- Read only: protection, conversion and lock state are not changed.
+- In a physical acquisition, when an unlocked BitLocker volume has no recovery password (protected by TPM only, etc.), the key is searched for in the memory and saved as `.fvek` when found. To read the memory directly, the bundled WinPmem driver is loaded under S-Imager's own service name; afterwards it is unloaded, its service deleted and the extracted driver file removed. This is recorded in the acquisition log under [Key search in the memory (no memory image was saved)].
+- When the key is not found in the memory either, the volume is taken decrypted by Windows and the result screen shows "Note: the key that opens the disk could not be confirmed, so some volumes were taken decrypted by Windows".
 
-### 取得前の注意表示
+### Notices before acquisition
 
-安全確認の表に、BitLocker の状態に応じた「注意」（橙色）が表示されます。注意は取得開始を妨げません。ロック中、暗号化（復号）の途中、回復パスワードなし、状態を確認できない（管理者権限なし等）の場合に表示します。保護がオフ（一時停止・有効化待ち）で回復パスワードもない場合は「コマンドで回復キーを表示しても出ません」と表示します。回復パスワードがある一時停止はログにのみ記録します。
+The safety-check table shows "notices" (orange) depending on the BitLocker state. A notice does not prevent the acquisition from starting. Notices are shown when a volume is locked, encryption (or decryption) is in progress, there is no recovery password, or the state cannot be checked (e.g. no administrator rights). When protection is off (suspended or waiting for activation) and there is no recovery password either, the notice says that showing the recovery key with a command shows nothing. Suspended protection with a recovery password is recorded only in the log.
 
-### BitLocker ボリュームの取り方（物理ディスクの取得のみ）
+### How BitLocker volumes are taken (physical disk acquisition only)
 
-ロックが解除されている BitLocker ボリュームは、取得の中で回復キーなどの鍵で開けることを確かめてから、ボリュームごとに取り方を決めます。安全確認タブの「BitLocker ボリュームの取り方」に、対象のボリューム・設定・取得する量・所要時間の目安を表示します。
+For each unlocked BitLocker volume, the acquisition first checks whether a key (such as the recovery password) opens it, then decides how the volume is taken. The "How the BitLocker volumes are taken" panel on the safety-check tab shows the volumes, the setting, the amount to take and the time estimate.
 
-| ボリューム | 取り方 |
+| Volume | How it is taken |
 |---|---|
-| 鍵で開けることを確かめられた | 暗号化されたままディスクのイメージに含め、鍵を `<ファイル名>.<ドライブ文字>.fvek` に保存します |
-| 鍵を確かめられない（回復パスワードがない、暗号化の途中、回復キーを取得しない設定など） | **どの設定でも**、Windows が復号した状態で `<ファイル名>_<番号>_<ドライブ文字>_decrypted` として先に取得します（番号は下の「ディスクの残りの部分」と同じ通し番号。ディスク全体を取るときは番号を付けず `<ファイル名>_<ドライブ文字>_decrypted`）。暗号化されたままの部分も取るかどうかは、初期設定の「BitLocker の鍵を確かめられないとき」で決まります（下の表） |
-| 暗号化されていない | ディスクのイメージに含めるだけです |
+| A key is confirmed to open it | Kept encrypted in the disk image; the key is saved as `<name>.<drive letter>.fvek` |
+| The key cannot be confirmed (no recovery password, encryption in progress, recovery keys set not to be captured, etc.) | **Whatever the setting**, taken first as decrypted by Windows, as `<name>_<number>_<drive letter>_decrypted` (the same running number as the rest of the disk below; when the whole disk is taken, there is no number: `<name>_<drive letter>_decrypted`). Whether its encrypted form is also taken is decided by "When the BitLocker key cannot be confirmed" in Initial settings (table below) |
+| Not encrypted | Only included in the disk image |
 
-| 初期設定「BitLocker の鍵を確かめられないとき」 | 暗号化されたままの部分 |
+| Initial setting "When the BitLocker key cannot be confirmed" | Encrypted form of the volume |
 |---|---|
-| 復号済みボリューム＋ディスクの残りの部分（おすすめ・既定） | 読みません。ディスクのうち、そのボリュームの部分を除いた残りを `<ファイル名>_1_disk`、`<ファイル名>_3_disk` … として元のまま取得します。番号はディスク上の並び順の通し番号で、復号済みボリュームのファイルと合わせて番号順に並べるとディスクの順になります（例 `20261220_1_disk.E01`・`20261220_2_D_decrypted.E01`・`20261220_3_disk.E01`。ファイル名が `_` で終わるときは `_` を重ねません）（パーティション表・他のボリューム・ディスクの先頭と末尾を含みます）。取得する量はディスク 1 台分です |
-| 復号済みボリューム＋暗号化されたままのディスク全体 | ディスク全体を `<ファイル名>` として取得します。取得する量はディスク全体とボリュームの合計です |
-| 容量で切り替え | 境目（既定 1000 GB）未満のボリュームはディスク全体も取得し、境目以上のボリュームは読みません |
+| Decrypted volume + the rest of the disk (recommended, default) | Not read. The rest of the disk without that volume is taken as it is, as `<name>_1_disk`, `<name>_3_disk`, ... The numbers run in the order of the disk: sorted by number together with the decrypted volume files, the files are in disk order (e.g. `20261220_1_disk.E01`, `20261220_2_D_decrypted.E01`, `20261220_3_disk.E01`; when the file name ends with `_`, no second `_` is added) (including the partition table, the other volumes and the start and end of the disk). The amount taken is one disk |
+| Decrypted volume + the whole disk as encrypted | The whole disk is taken as `<name>`. The amount taken is the whole disk plus the volumes |
+| By size | For a volume under the limit (default 1000 GB) the whole disk is also taken; for a volume at or over the limit the encrypted form is not read |
 
-- 復号した状態で取得できなかった（途中でロックされた、読み取りエラーがあった等）ボリュームと、復号した状態のイメージが検証に合格しなかった（FAIL・中断）ボリュームは、設定にかかわらず、暗号化されたままの部分も取得します。
-- 復号した状態のイメージの検証が FAIL か中断になったときは、保存したイメージをもう一度だけ読み直して検証します。ログには 1 回目と 2 回目の結果を両方書きます。鍵を確かめられないボリュームで、それでも合格しなかったとき、またはその検証を止めたときは、結果の画面とログに「【重要】…電源を切る前に、復号済みボリュームの取り直しを検討してください」と出します（電源を切るとロックされ、復号した状態では取り直せなくなるため）。結果の画面では、この行を 2 行目に赤字で出します。
-- 回復キーの一覧に出てこない・暗号化の状態（すべて暗号化済みか、変換中か）を Windows から確かめられないボリュームは、鍵を確かめられないボリュームとして扱います（ディスク上の BitLocker の署名で BitLocker と分かり、ロックされていなければ、復号した状態で取得します）。
-- ボリュームのディスク上の位置を 1 か所に決められないとき、または取得する範囲がディスクを過不足なく覆わない（すき間・重なり・ディスクの終わりを超える）ときは、ディスク全体を取得します。
-- 各ボリュームの取り方と理由、元のまま取得した範囲（何バイト目から何バイト）はログの [BitLocker ボリュームの取り方] に記録します。範囲ごとのイメージの読み取りエラーの位置は、その範囲の先頭からの位置です。続けて「ファイルの番号とディスク上の位置」に、ファイルの番号ごとに開始セクタ〜終了セクタ（セクタ数。1 セクタの大きさも書きます）・大きさ・取り方・ファイル名・結果・検証結果を、ディスク上の順に並べます（位置の分からないボリュームは「位置不明」として別に書きます）。暗号化されたままの部分を読まなかったときは、その合計と「元のディスクをビット単位で再現できるイメージはありません」を [イメージ] に書きます。
-- 取得する量（無圧縮）は「通常」と「最大」の 2 つを表示します。通常は設定どおりに取れたときの量、最大は復号した状態の取得が失敗・検証不合格になって暗号化されたままの部分も取ることになったときの量です。保存先の空きが通常の量より少なければ開始できません。最大の量より少ないときは、開始はできますが注意を表示します（先にメモリ保全するときは、その分も足して確かめます）。
-- 所要時間の目安は、媒体種別（NVMe 1500、SATA SSD 450、HDD 150、USB HDD 120、USB SSD 350、NAS・不明 100 MB/s）の一般的な速度から計算した値です（取得元は読みません。検証の時間は含みません）。
-- 1 回の実行で、メモリ → 回復キーと鍵の確認 → 復号済みボリューム → ディスク（全体、または残りの部分）の順に連続して実行し、後の部分が失敗しても完了した部分は有効です（結果は「一部のみ完了」と表示されます）。
+- A volume that could not be taken decrypted (locked during the acquisition, read errors, etc.), and a volume whose decrypted image did not pass verification (FAIL or interrupted), also has its encrypted form taken, whatever the setting.
+- When the verification of a decrypted image is FAIL or interrupted, the saved image is read and verified once more. The log records both results. If a volume whose key could not be confirmed still does not pass, or its verification is stopped, the result screen and the log show "[IMPORTANT] ... Before turning the PC off, consider taking the decrypted volumes again" (turning the PC off locks the volume, and it can no longer be taken decrypted). On the result screen this line is the second line, in red.
+- A volume that is not in the list of recovery keys, or whose encryption state (fully encrypted or converting) cannot be confirmed from Windows, is treated as a volume whose key cannot be confirmed (when the BitLocker signature on the disk shows it is BitLocker and it is not locked, it is taken decrypted).
+- When the place of a volume on the disk is not a single range, or the ranges to take do not cover the disk exactly (a gap, an overlap, or past the end of the disk), the whole disk is taken.
+- The way each volume was taken, the reason, and the ranges taken as they are (from which byte, how many bytes) are recorded in [How the BitLocker volumes are taken] in the log. Read error offsets in the image of a range are counted from the start of that range. After that, "File numbers and positions on the disk" lists, for each file number in disk order, the first and last sector (with the number of sectors and the sector size), the size, how it was taken, the files, results and verification results (volumes whose position is unknown are listed apart as "position unknown"). When encrypted parts were not read, [Image] gives their total and "There is no image that reproduces the original disk bit for bit".
+- Two amounts (uncompressed) are shown: "normally" is the amount when everything goes as set; "at most" is the amount when taking volumes decrypted fails or does not pass verification and their encrypted form is taken too. The acquisition cannot start if the free space at the destination is less than the normal amount; if it is less than the maximum, it can start but a notice is shown (when memory is taken first, that amount is added too).
+- The time estimate is calculated from typical speeds per media type (NVMe 1500, SATA SSD 450, HDD 150, USB HDD 120, USB SSD 350, NAS / unknown 100 MB/s) (the source is not read; verification time is not included).
+- In one run, memory → recovery keys and key check → decrypted volumes → disk (whole, or the rest) are executed in sequence; a completed part remains valid even if a later part fails (the result is shown as "Partially complete").
 
-### ハードウェアアクセラレーション対応の BitLocker
+### Hardware-accelerated BitLocker
 
-対応する Windows 11 PC では、SoC 内の専用回路がストレージの暗号処理を担います。ハードウェアで暗号鍵を包むことで、鍵そのものが CPU やメモリに露出する機会が減ります。メモリに鍵があるとは限りません。
+On supported Windows 11 devices, a dedicated engine in the system on a chip handles storage encryption. Hardware wrapping reduces exposure of the underlying encryption keys to the CPU and memory. A key may therefore be unavailable in memory.
 
-管理者としてコマンドプロンプトを開き、`manage-bde -status` を実行します。対象ドライブの「暗号化の方法」欄に「Hardware accelerated」に相当する表示があれば、専用回路を使用中です。対象ドライブ、確認日時、暗号化方式の表示を記録し、保全後にボリュームごとの取得結果を確認します。S-Imager の開発記録では、対応機での動作は未検証です。
+Run `manage-bde -status` in an elevated command prompt. Check the drive's **Encryption Method** field for **Hardware accelerated**. Record the drive, time and displayed method. Review the acquisition result for each volume. The S-Imager development notes report that testing on a compatible device is still pending.
 
 [Microsoft, Announcing hardware-accelerated BitLocker](https://techcommunity.microsoft.com/blog/Windows-ITPro-blog/announcing-hardware-accelerated-bitlocker/4474609)
 
-## 4. ログ
+## 4. Logs
 
-ログ保存先に `<名前>_<日時>.log.txt` と `.log.json`、保存先に `<名前>.txt`（未完了時は `<名前>.INCOMPLETE.txt`）を出力します。記録項目: 開始/終了日時、取得元情報、取得方式、BitLocker、実行ファイル所在、各照合結果、形式・圧縮・並列数、取得容量・時間・速度、工程別稼働率、読み取りエラー（時刻・デバイス・オフセット・セクタ数・エラーコード・再試行回数・結果）、取得時/検証時ハッシュ、検証結果、ライブラリのバージョン。
+The log folder receives `<name>_<date-time>.log.txt` and `.log.json`; the destination receives `<name>.txt` (`<name>.INCOMPLETE.txt` if not completed). Recorded items: start / end time, source information, acquisition method, BitLocker, location of the executables, the result of each check, format, compression, parallelism, acquired size, time and speed, utilization per stage, read errors (time, device, offset, number of sectors, error code, retries, result), acquisition / verification hashes, verification result, library versions.
 
-#### 保全時のディスクの状態を確認する（SMART）
+The TXT log and the messages are written in the display language in use at acquisition time (chapter 12).
 
-SMART は、ディスク自身が記録する健康状態の情報です。S-Imager は既定で、物理ディスクやボリュームの取得開始時に、対応するディスクから SMART 情報を読み取ります。物理ディスクのレスキュー保全でも記録します。
+#### Checking drive health at acquisition (SMART)
 
-1. ログ保存先の `<名前>_<日時>.log.txt` を開き、`[SMART]` を検索します。
-2. 「対象」と「読み取り日時」を確認し、取得元の型番やシリアル番号と照合します。複数のディスクがある場合は、対象ごとに確認します。
-3. 「判定」と各項目の値を読みます。「故障の兆候があります」と表示された場合は、読める範囲の取得を優先してください。
+SMART is health information recorded by the drive itself. By default, S-Imager reads SMART data from supported drives when it starts acquiring a physical disk or volume. It also records SMART data during rescue acquisition of a physical disk.
 
-**HDD の例**　「代替処理保留中のセクタ数」が 24 なら、読み取りに問題があり、代替処理を保留しているセクタが 24 個あります。これは説明用の数値です。機種や接続方式によって記録できる項目は異なります。
+1. Open `<name>_<date-time>.log.txt` in the log folder and search for `[SMART]`.
+2. Check the target and the time of the reading. Match the drive to the source model and serial number. Check each drive separately if several are listed.
+3. Read the assessment and individual values. If the assessment indicates signs of failure, prioritize acquiring the readable areas.
 
-**取得できない場合**　仮想ディスクや一部の USB 接続では SMART 情報を取得できません。「取得できなかった情報」で理由を確認します。取得できなかった場合は、健康状態は不明です。
+**HDD example.** A current pending sector count of 24 means the drive has 24 sectors with read problems awaiting possible remapping. This is an illustrative value. Available attributes vary by model and connection.
 
-**還付時の説明**　保全ログを保存しておくと、還付までに時間が経っていても、保全当時にどのような兆候があったかを説明できます。SMART だけで故障の時期や原因は特定できません。
+**Unavailable readings.** Virtual disks and some USB connections do not expose SMART data. Check the reason recorded in the log. An unavailable reading leaves the drive's health unknown.
 
-### 4.1 取得した PC の情報（動いている間にしか取れないもの）
+**When returning a device.** Keep the acquisition log so you can explain which warning signs were present at the time of acquisition, even months later. SMART alone cannot establish when or why a drive failed.
 
-物理保全で、その PC の内蔵ディスク（またはそのボリューム）を取るときは、ディスクの取得の後（イメージを確定した直後、検証の前）に、メモリ保全タブでメモリだけを取るときはメモリの取得の後に、PC が動いている間にしか取れない情報を記録し、TXT ログの最後の「[取得した PC（動いている間にしか取れない情報）]」と JSON の `pc_info` に残します。USB などでつないだ媒体を取るときは、つないでいる PC の情報になるため記録しません。
+### 4.1 Information about the acquired PC (available only while it is running)
 
-- 本体の識別番号: 本体・BIOS・マザーボード・筐体のシリアル番号、UUID、資産タグ、メーカーと機種、CPU、物理メモリの量（BIOS などの値で、ディスクには入っていません）
-- 今のネットワーク: アダプターごとの MAC アドレス（物理・仮想、接続中かどうか）、IP アドレス・DHCP サーバー・ゲートウェイ・DNS サーバー、接続中のネットワーク名（Wi‑Fi は SSID）、ネットワークドライブ・共有への接続、ARP（同じネットワークの機器の MAC）、DNS キャッシュ、TCP の接続と待ち受け（使っているプロセス付き）
-- 今つながっているもの・動いているもの: 接続中のディスクとシリアル番号（USB の外付けを含む）、サインイン中のセッション、プロセスの一覧（コマンドライン・起動日時）、最後の起動日時
-- 記録した時点の PC の時計（現地時刻と UTC）。実際の時刻とのずれは、記録日時と手元の時計を比べて確認します
-- コンピューター名と OS の版は、記録がどの PC のものかを照合するために入れています。OS のインストール日時などディスクのイメージから分かるものは入れていません
-- Windows の管理情報（WMI）を S-Imager の中から読み取り専用で読みます。PowerShell などの別のプログラムは起動しません。値は Windows が返したそのままです（メーカーが値を入れていない機種では「Default string」などになります）
-- 管理者として起動していないと、ほかのユーザーのプロセスのコマンドラインや DNS キャッシュが空になることがあります。取れなかった項目はその旨を書きます
+In physical acquisition of the PC's own internal disk (or one of its volumes), information that is available only while the PC is running is recorded after the disk acquisition (right after the image is finalized, before verification); in the memory acquisition tab it is recorded after the memory acquisition. It goes at the end of the TXT log under "[Acquired PC (information available only while it is running)]" and as `pc_info` in the JSON. It is not recorded for media connected over USB and the like, because it would describe the PC they are connected to.
 
-### 4.2 時刻の照合（PC の時計のずれ）
+- Identifiers of the PC: system, BIOS, motherboard and chassis serial numbers, UUID, asset tag, manufacturer and model, CPU, amount of physical memory (values from the firmware, not stored on the disk)
+- The current network: the MAC address of each adapter (physical or virtual, connected or not), IP addresses, DHCP server, gateway and DNS servers, connected network names (SSID for Wi-Fi), network drives / share connections, ARP (MAC of devices on the same network), DNS cache, TCP connections and listeners (with the owning process)
+- What is connected and running now: connected disks and their serial numbers (including external USB), signed-in sessions, the process list (command line and start time), the last boot
+- The PC clock at the time of recording (local and UTC). Check the offset from the actual time by comparing the recorded time with your own clock
+- The computer name and OS version are included to match the record to the PC. Things available from the disk image, such as the OS installation date, are not included
+- The values are read only from Windows Management Instrumentation (WMI) inside S-Imager; no other program such as PowerShell is started. Values are exactly as Windows returned them (models without values from the manufacturer show e.g. "Default string")
+- Without administrator rights, command lines of other users' processes and the DNS cache can be empty. Items that could not be obtained are noted as such
 
-取得を実行している PC の時計が、正しい時刻からどれだけずれているかを記録できます。イメージの中のタイムスタンプを実際の時刻に直すときに使います。方法は 2 つあり、両方を使ったときは両方をログに残します。
+### 4.2 Clock check (offset of the PC clock)
 
-- **時刻サーバー**: 「ネットにつながっていれば時刻サーバー（ntp.nict.jp など）にも問い合わせる」がオン（最初からオン）なら、ディスクの保全の後に ntp.nict.jp（情報通信研究機構）、time.windows.com、time.google.com の順に問い合わせ、最初に答えたサーバーとの差をミリ秒まで記録します（往復時間も残します）。問い合わせはディスクのイメージを確定し、PC の情報（DNS キャッシュ・TCP の接続など、4.1）を記録した後に行うため、イメージにもその記録にも問い合わせの跡は入りません。ただし、問い合わせの後の PC には DNS キャッシュなどに跡が残ります。避けたいとき（遠隔消去を防ぐためにネットワークを切る運用など）はチェックを外してください。つながらなかったときは、問い合わせた先と、つながらなかったことをログに書きます
-- **手元の時計と見比べる**: ネットワークにつながっていないときのための方法です。下の手順で、担当者の手元の時計と見比べます
+You can record how far the clock of the PC running the acquisition is from the correct time. Use it to convert timestamps in the image to the actual time. There are two methods; when both are used, both are kept in the log.
 
-- 物理保全: 取得元にその PC の内蔵ディスク（またはそのボリューム）を選んだときだけ、「2. 取得設定」に出ます。取り外したディスクや USB の媒体、イメージファイルを選んだときは出ません（つないでいる PC の時計になるため）。取り外す前の PC の時計は、BIOS 画面などを写真に撮って残してください
-- メモリ保全: 設定画面に常に出ます（時刻サーバーへの問い合わせはメモリの取得の後）
-- 論理保全: 取得元がすべてその PC の内蔵ディスク上にあるときだけ、「1. 取得元・取得設定」に出ます。USB の媒体やネットワーク共有を含むときは出ません（物理保全と同じ）。時刻サーバーへの問い合わせは AFF4-L コンテナを確定した後に行います
+- **Time server**: when "If online, also query a time server (ntp.nict.jp etc.)" is on (on by default), ntp.nict.jp (NICT), time.windows.com and time.google.com are queried in that order after the disk acquisition, and the offset from the first server that answers is recorded to the millisecond (with the round-trip time). The query is made after the image has been finalized and the PC information (DNS cache, TCP connections and so on, 4.1) has been recorded, so neither the image nor that record contains a trace of it. The PC itself does keep traces of the query afterwards, for example in the DNS cache. Clear the check box to avoid that (for example when the network is disconnected to prevent remote wiping). When no server can be reached, the servers queried and the failure are written to the log
+- **Compare with your own clock**: for PCs without a network connection. Compare the PC clock with the examiner's own clock as follows
 
-1. 「基準」に、見比べる時計（電波時計、スマートフォンなど）を書きます。
-2. 「基準の時刻」には 1〜2 分先のちょうどの時刻が入っています（変えられます）。
-3. 手元の時計がその時刻になった瞬間に「手元の時計がこの時刻になった瞬間に押す」を押します。
+- Physical acquisition: shown in "2. Acquisition settings" only when the source is an internal disk of this PC (or one of its volumes). It is not shown for removed disks, USB media or image files, because it would be the clock of the PC they are connected to. Record the clock of a PC before removing its disk by photographing the BIOS screen or the like
+- Memory acquisition: always shown in the settings (the time server is queried after the memory acquisition)
+- Logical acquisition: shown in "1. Source and settings" only when all sources are on internal disks of this PC; not shown when a USB medium or a network share is among them (as in physical acquisition). The time server is queried after the AFF4-L container has been finalized
 
-押した瞬間の PC の時計と基準の時刻の差が「PC の時計は 84 秒（約 1 分 24 秒）進んでいます」のように表示され、取得ログの「[時刻の照合]」（ケース情報の後）と JSON の `spec.clock_check` に残ります。秒の小数まで記録しますが、押すまでの人の反応（おおむね 0.2〜0.5 秒）を含むため、精度は 1 秒程度です。1 つのタブで記録すると、ほかのタブにも同じ値が入ります。記録しなかったときは、ログにこの節は出ません。測り直すときは、もう一度押します（最後に押した値が使われます）。
+1. In "Reference", enter the clock you compare with (radio clock, smartphone and so on).
+2. "Reference time" holds an exact minute 1-2 minutes ahead (you can change it).
+3. Press "Press the moment your clock shows this time" at the moment your clock shows that time.
 
-## 5. ベンチマーク
+The difference between the PC clock at that moment and the reference time is shown, for example "The PC clock is 84 s (about 1 min 24 s) ahead", and kept in the acquisition log under "[Clock check]" (after the case information) and as `spec.clock_check` in the JSON. Fractions of a second are recorded, but the accuracy is about 1 second because it includes the reaction time of the person pressing (roughly 0.2-0.5 s). A value recorded in one tab is also used in the other tabs. Without a recording, the section does not appear in the log. To measure again, press again (the last value is used).
 
-「ベンチマーク」タブで、選択中の取得元の先頭から指定容量を RAW / E01（なし・Deflate L1/L6）/ AFF4（なし・Deflate・Snappy・LZ4）で実際に取得して速度・CPU・圧縮率を測ります。
-測定中は「測定中 5 / 13: E01 / deflate L6 / ワーカー 1」のように実行中の条件を表示し、全体の件数と実行中の測定の 2 本の進捗バー、経過・残り時間の目安、現在の速度を表示します。実行中の行は黄色で示します。「中止」で途中停止できます。
-結果はログ保存先に JSON と **CSV**（`benchmark_<日時>.csv`、Excel でそのまま開ける UTF-8 BOM 付き）で自動保存されます。「CSV で保存…」で任意の場所にも保存できます（取得元と同じ物理ディスクには保存できません）。
-CSV の列: 実行番号、形式、圧縮、レベル、ワーカー数、キュー深度、測定容量、秒、MB/s、CPUコア、出力サイズ、圧縮率、状態、取得時MD5、工程ごとの稼働率、取得元、接続方式、保存先、保存先FS、キャッシュ条件、OS、CPU。出力は保存先の一時フォルダに書き、測定後に削除します。結果 JSON はログ保存先に保存されます。
+## 5. Benchmark
 
-## 6. 検証（単独）
+The "Benchmark" tab actually acquires a specified amount from the beginning of the selected source as RAW / E01 (none, Deflate L1/L6) / AFF4 (none, Deflate, Snappy, LZ4) and measures speed, CPU and compression ratio.
+While measuring, the current condition is shown (e.g. "Measuring 5 / 13: E01 / deflate L6 / workers 1"), with two progress bars (all measurements and the current one), an estimate of the elapsed and remaining time, and the current speed. The running row is shown in yellow. "Cancel" stops in the middle.
+The results are saved automatically in the log folder as JSON and **CSV** (`benchmark_<date-time>.csv`, UTF-8 with BOM so that Excel opens it directly). "Save as CSV..." saves them anywhere else (not on the same physical disk as the source).
+CSV columns: run number, format, compression, level, workers, queue depth, measured size, seconds, MB/s, CPU cores, output size, compression ratio, status, acquisition MD5, utilization per stage, source, bus type, destination, destination file system, cache condition, OS, CPU. The output is written to a temporary folder at the destination and deleted after the measurement. The result JSON is saved in the log folder.
 
-「検証（単独）」タブで、保存済みのイメージをいつでも検証し直せます（取得時に検証しなかった場合、検証を中断した場合、保管後の再確認など）。
+## 6. Verification (standalone)
 
-1. 「参照…」でイメージを選びます（E01 は `.E01`、分散 AFF4 は `_1.aff4` のどれか、RAW は `.dd` / `.001`）。分割ファイル・分散ボリュームは自動で全部集めます。途中のファイル（`.E02`・`.002` など）を選んでも、先頭から集めます。
-   - 先頭のファイルがない、または途中のファイルが抜けている（`.001` `.002` `.004` のように）ときは、「分割イメージの…ファイル … が見つかりません」と出して検証しません（抜けたまま読むと、短く・ずれたイメージを検証してしまうため）。イメージ変換・復元・物理保全の「既存 RAW イメージ」も同じです。
-   - 分割したファイルの大きさがそろっていない（最後以外のファイルで大きさが違う、最後のファイルがほかより大きい）ときは、別のイメージのファイルが混ざっている可能性があるため注意を表示し、検証ログにも書きます。
-   - 別のイメージを選び直すと、前のイメージのために入れた照合の基準（取得ログ・ハッシュ）は消えます。
-   - E01 は、ファイル名ではなく各ファイルの中身（E01 の署名・セグメント番号・セット識別子・終わりの印〔next / done〕）をたどって集めます。ファイル名の番号と中の番号が合わない、別のイメージのファイルが混ざっている、最後のファイルに終わりの印がない、終わったあとに同じイメージのファイルがある、のいずれかなら検証しません。`.E99` の次の `.EAA` 以降や、`.EXD`・`.EXE`（拡張子が EXE でも E01 のセグメントです）も続けて集めます。
-   - AFF4 は、各ボリュームの中に記録されたイメージの識別子で集めます。同じフォルダに別のイメージの AFF4 があっても混ぜません。分散保存のボリュームが別のフォルダにあって足りないときは「このイメージのボリュームが N 個足りません」と出し、「ボリュームを追加…」ボタンが出ます。足りないボリュームを選ぶと読み直します（イメージ変換・復元・中身の確認も同じです）。取得結果の画面の「検証」「中身を確認」、取得ログの読み込み、レスキュー保全の被害ファイルの調べ直しでは、その取得で書いたボリュームを自動で使うため、追加は要りません。1 つのボリュームに複数のイメージが入っている AFF4 には対応していません。
-   - AFF4 は pyaff4 で読みます。読めない所があれば、ゼロで埋めずに失敗にします。S-Imager 内蔵リーダーに切り替えるのは、pyaff4 そのものを読み込めないときだけです。
-2. 照合の基準を用意します（いずれか、または組み合わせ）。
-   - 「取得ログ（.log.json）を選択…」: 取得時ハッシュと容量を自動入力します（イメージ未選択なら、ログに記録された出力ファイルを自動で選びます）。選んだイメージのファイル名がその取得ログに記録されていないときは、基準の欄の下に赤字で注意を出し、検証ログにも書きます。
-   - MD5 / SHA-1 / SHA-256 を手入力。取得ログから入れた値を書き換えたときは、基準の出所を「手入力（取得ログの値から変更）」とし、検証ログに取得ログの元の値も並べて残します（照合には書き換えた値を使い、容量の照合はしません）。
-   - E01・AFF4 に格納されたハッシュは、指定しなくても自動で照合します。E01・AFF4 では MD5・SHA-1・SHA-256 をすべて計算するので、格納されたどのハッシュも照合されます。格納されたハッシュを読み取れなかったとき、計算していない種類のハッシュが格納されていたときは、その旨を検証ログに書きます。
-3. 「検証開始」。検証中は速度・経過時間・残り時間・完了予定時刻を表示し、「中止」で止められます。
+The "Verify Image" tab verifies a saved image again at any time (when it was not verified at acquisition, when verification was interrupted, for re-checks after storage and so on).
 
-| 結果 | 意味 |
+1. Choose the image with "Browse..." (E01: the `.E01`; distributed AFF4: any `_1.aff4`; RAW: `.dd` / `.001`). Segment files and distributed volumes are collected automatically. Choosing a file in the middle (`.E02`, `.002` and so on) still collects them from the first.
+   - When the first file is missing, or a file in the middle is missing (such as `.001` `.002` `.004`), "... file ... of the split image was not found" is shown and the image is not verified (reading on would verify a shorter, shifted image). The same applies to image conversion, restoring, and "Existing RAW image" in physical acquisition.
+   - When the split files are not all the same size (a file other than the last differs, or the last is larger than the others), a notice is shown and written to the verification log, as a file of another image may be mixed in.
+   - Choosing another image clears the reference (acquisition log, hashes) entered for the previous one.
+   - E01 segments are collected by their contents, not their names: the E01 signature, the segment number, the set identifier and the end mark (next / done). The image is not verified when the number in a file does not match its name, a file of another image is mixed in, the last file has no end mark, or a file of the same image follows the end. Segments after `.E99` (`.EAA` and later, `.EXD`, `.EXE` — an `.EXE` here is an E01 segment) are collected as well.
+   - AFF4 volumes are collected by the image identifier recorded in each volume. AFF4 files of another image in the same folder are never mixed in. When volumes of a distributed image are in other folders and missing, "N volume(s) of this image are missing" is shown with an "Add volumes…" button; selecting the missing volumes reads the image again (the same in image conversion, restore and viewing the contents). Verify and view contents on the acquisition result, loading the acquisition log, and looking up the files hit by a rescue acquisition again use the volumes written by that acquisition, so nothing needs to be added. AFF4 volumes that contain more than one image are not supported.
+   - AFF4 is read with pyaff4. Any part that cannot be read makes the read fail instead of being filled with zeros. The S-Imager built-in reader is used only when pyaff4 itself cannot be loaded.
+2. Prepare the reference for the comparison (one of these or a combination):
+   - "Select acquisition log (.log.json)...": fills in the acquisition hashes and the size automatically (if no image is selected yet, the output files recorded in the log are selected automatically). If the file name of the chosen image is not in that log, a notice is shown in red under the reference and written to the verification log.
+   - Enter MD5 / SHA-1 / SHA-256 manually. When values filled in from an acquisition log are changed, the reference source is "Entered manually (changed from the values in the acquisition log)" and the verification log also keeps the original values of the log (the changed values are used for the comparison, and the size is not compared).
+   - Hashes stored in E01 and AFF4 are compared automatically even without being specified. For E01 and AFF4, MD5, SHA-1 and SHA-256 are all computed, so every stored hash is compared. If a stored hash cannot be read, or a kind of hash that is not computed is stored, the verification log says so.
+3. "Start verification". During verification the speed, elapsed time, remaining time and estimated completion time are shown; "Cancel" stops it.
+
+| Result | Meaning |
 |---|---|
-| PASS | 基準ハッシュ（取得ログ・手入力・イメージ内格納値）とすべて一致 |
-| FAIL | いずれかが不一致（サイズの不一致を含む）、検証中にイメージが変わった、またはイメージを読めない |
-| INCOMPLETE | 検証を中断した、または他のプログラムがイメージを書き込み用に開いていたため検証しなかった |
-| NOT_VERIFIED | 基準ハッシュが何もなく（RAW でログも手入力もない等）、サイズの不一致もない。ハッシュの計算結果だけを表示 |
+| PASS | Matches all reference hashes (acquisition log, manual entry, values stored in the image) |
+| FAIL | One of them does not match (including a size mismatch), the image changed during verification, or the image cannot be read |
+| INCOMPLETE | Verification was interrupted, or it was not performed because another program had the image open for writing |
+| NOT_VERIFIED | There is no reference hash at all (e.g. RAW without a log or manual entry) and no size mismatch. Only the computed hashes are shown |
 
-検証中はイメージを、ほかのプログラムが書き込み・名前の変更・削除をできない状態で開いておきます。検証前後でファイル ID・サイズ・更新日時も比べ、変わっていれば FAIL にします。イメージ変換でも、変換中は入力ファイルを同じように開いておき、変わっていれば出力を完成させません。
-検証ログは「取得設定」のログ保存先に `<イメージ名>_verify_<日時>.log.txt / .log.json` として出力します（同名があれば `_2` 等を付け、既存ログは上書きしません）。
-イメージファイルごとのハッシュ（コンテナハッシュ）を計算できなかったときは、媒体データの照合が一致しても結果を黄色で表示し、「注意: コンテナ（ファイルごと）のハッシュを計算できませんでした」と画面と検証ログに出します（検証の結果は PASS のままです）。「検証のとき、イメージファイルごとのハッシュも計算する」をオフにしているときは、計算も表示もしません。
-イメージ変換で、入力イメージに記録されたハッシュが読み出したデータと一致しなかったときは、変換と照合が終わっても結果を黄色で表示し、注意を出します。復元では赤で「復元済み・入力不一致」とします（13 章）。
+While verifying, S-Imager keeps the image open so that no other program can write, rename or delete it. It also compares the file ID, size and modification time before and after; if any of them changed, the result is FAIL. Image conversion holds the input files the same way and does not complete the output if they changed.
+The verification log is written to the log folder of the settings as `<image name>_verify_<date-time>.log.txt / .log.json` (if the name exists, `_2` etc. is appended; existing logs are never overwritten).
+When the hashes of the image files (container hashes) cannot be computed, the result is shown in yellow even if the media data matches, with "Note: the container (per-file) hashes could not be computed" on screen and in the verification log (the verification result stays PASS). When "When verifying, also compute the hash of each image file" is off, they are neither computed nor shown.
+In image conversion, when a hash recorded in the input image does not match the data read, the result is shown in yellow with a notice even after the conversion and its check finished. In restoring, the result is red, "Restored, input mismatch" (chapter 13).
 
-### 6.1 一括検証（取得ログのあるフォルダごと）
+### 6.1 Batch verification (a whole folder of acquisition logs)
 
-「イメージ検証」タブの「一括検証」で、フォルダの中にある S-Imager の取得ログ（`.log.json`、下のフォルダも含む）に記録されたイメージを、まとめて検証します。
+"Batch verification" on the "Verify Image" tab verifies, one after another, every image recorded in the S-Imager acquisition logs (`.log.json`, subfolders included) in a folder.
 
-1. 「フォルダを選ぶ…」で選ぶか、フォルダをタブへドラッグします。取得ログを読み、見つかったイメージを一覧に出します。
-2. 「一括検証開始」。1 つずつ順に検証し、一覧の「結果」に PASS / FAIL を出します（PASS は緑、FAIL は赤）。「中止」ですぐ止まります。
-3. 終わると音で知らせます（すべて一致 ／ 確認が必要なものがある）。止めたときは鳴らしません。
+1. Choose the folder with "Choose folder..." or drag it onto the tab. The logs are read and the images found are listed.
+2. "Start batch verification". Each image is verified in turn and its result (PASS / FAIL) appears in the list (PASS green, FAIL red). "Cancel" stops at once.
+3. When it ends, a sound tells you the outcome (all match / some need checking). Nothing is played when it is stopped.
 
-- 対象: 物理保全・ボリューム・レスキュー保全・メモリ保全・論理保全（AFF4-L）の取得ログ。BitLocker の取り方で 1 つのログに複数のイメージ（ディスク全体またはディスクの残りの部分・復号済みボリューム）がある場合や、先にメモリ保全した場合は、それぞれを取得時ハッシュで照合します。検証ログ（`_verify_`）・イメージ変換・復元のログは対象にしません。
-- イメージの場所: ログに記録された場所にイメージがなければ、ログと同じフォルダ、その 1 つ上のフォルダ、選んだフォルダの順に同じ名前のファイルを探します（フォルダごと別のディスクへ移した場合も見つかります）。見つからないものは「イメージが見つかりません」と表示します。
-- 同じイメージ・同じハッシュが複数の取得ログに記録されているときは 1 回だけ検証し、同じイメージに違うハッシュが記録されているときは、両方の値で検証します（片方は不一致になります）。どちらの場合も、どのログかを注意として出します。
-- 取得時ハッシュが記録されていない・空・形式が正しくない、イメージのファイル名が記録されていない、分割イメージのファイルが欠けている取得ログは、黙って飛ばさず「検証しない取得ログ・注意」として件数と理由を画面に出し、全体の一覧にも書きます。注意があるときは、すべて一致しても「すべて一致」の知らせにはしません。
-- 記録: イメージごとの検証ログは 6 章と同じ場所に出力します。全体の一覧は「取得設定」のログ保存先（「ログをイメージの保存先フォルダに保存する」がオンなら選んだフォルダ）に `BatchVerify_<日時>.csv` と `.txt` で出力します。途中で止めた場合、止めたイメージの検証ログは書かず、一覧はそれまでに終わったものだけです。
+- Covered: logs of physical, volume, rescue, memory and logical (AFF4-L) acquisitions. When one log holds several images (the whole disk or the rest of the disk and decrypted volumes for BitLocker, or a memory capture taken first), each is compared with its own acquisition hashes. Verification logs (`_verify_`), conversion and restore logs are not used.
+- Image location: when an image is not where the log recorded it, a file with the same name is looked for in the log's folder, the folder above it, and the chosen folder (so a folder moved to another disk is still found). Images not found are shown as "Image not found".
+- When the same image with the same hashes is recorded in several acquisition logs, it is verified once; when different hashes are recorded for the same image, it is verified against both (one of them will not match). Either way, a notice names the logs.
+- Acquisition logs with no, empty or invalid acquisition hashes, with no file name of the image, or whose split image has a missing file are not skipped silently: their number and reasons are shown as "Logs not verified and notes" and written to the summary. With such notes, the run is not announced as "all match" even if every image matches.
+- Records: each image's verification log goes where section 6 puts it. The summary of the whole run is written as `BatchVerify_<date time>.csv` and `.txt` to the log folder of the settings (to the chosen folder when "Save the log in the image destination folder" is on). When stopped, no verification log is written for the image being verified and the summary lists only the images finished before.
 
-## 7. 検証を中断した場合・検証中に終了した場合
+## 7. When verification is interrupted or S-Imager ends during verification
 
-- 取得（保全）が完了した時点で、保全ログ（取得時ハッシュ・取得元情報・安全確認結果など）と保存先の `<名前>.txt` を**先に書き出します**。この時点のログには検証の欄はありません。
-- 検証が終わると、同じログファイルに検証結果（PASS / FAIL）を書き足します（ログが二重にできることはありません）。
-- 検証中に「検証を止める（取得は完了済み）」を押した場合、イメージは完成名のまま残り、ログは取得の結果だけのまま変わりません（物理・論理・メモリ・レスキュー保全とも同じ）。後から「イメージ検証」タブで取得ログを指定して検証できます。
-- 検証中にアプリや PC が落ちた場合も、保全ログは取得の結果だけのまま残っています。
+- When the acquisition is complete, the acquisition log (acquisition hashes, source information, safety check results and so on) and `<name>.txt` at the destination are **written first**. At that point the log has no verification section.
+- When verification finishes, the verification result (PASS / FAIL) is added to the same log files (no duplicate logs are created).
+- If "Stop verification (acquisition is complete)" is pressed during verification, the image keeps its final name and the log keeps the acquisition result only (in physical, logical, memory and rescue acquisition alike). It can be verified later in the "Verify Image" tab by specifying the acquisition log.
+- If the application or the PC crashes during verification, the acquisition log remains with the acquisition result only.
 
-## 8. スリープ防止
+## 8. Sleep prevention
 
-- **取得・検証・ベンチマークの実行中は、設定に関係なく PC のスリープを止めます**（取得中のスリープは USB 接続の取得元・保存先の切断となり、取得が中断するため）。
-- 「取得設定」→「電源」の「起動中は PC をスリープさせない」（既定オン）を有効にすると、アプリを起動している間ずっとスリープを止めます。
-- 止めるのはシステムのスリープだけで、画面の消灯は通常どおり行われます（画面が消えても処理は続きます）。
-- ノート PC の蓋を閉じる・電源ボタン・スタートメニューからの手動スリープは止めません。
-- 管理者のコマンドプロンプトで `powercfg /requests` を実行すると、SYSTEM 欄に「S-Imager: 証拠イメージ取得・検証中」などと表示されます。
+- **While acquisition, verification or a benchmark is running, the PC is kept from sleeping regardless of the setting** (sleep during acquisition disconnects USB sources / destinations and interrupts the acquisition).
+- With "Prevent the PC from sleeping while running" under "Power" in the settings (on by default), sleep is prevented the whole time the application is running.
+- Only system sleep is prevented; the display still turns off as usual (processing continues with the display off).
+- Closing a laptop lid, the power button and manual sleep from the Start menu are not prevented.
+- Running `powercfg /requests` in an administrator command prompt shows, under SYSTEM, entries such as "S-Imager: acquiring and verifying an evidence image".
 
-## 9. 組織の既定値（org_settings.json）
+## 9. Organization defaults (org_settings.json)
 
-`S-Imager.exe` と同じフォルダに `org_settings.json` を置くと、その組織の既定値になります（開発版は `app.py` と同じフォルダ）。
-配布前に管理者が 1 回置いておけば、その S-Imager フォルダを使う全員に適用されます。
+Placing `org_settings.json` in the same folder as `S-Imager.exe` makes its values the defaults of the organization.
+If an administrator places it once before distribution, it applies to everyone who uses that S-Imager folder.
 
-### 9.1 「初期設定」タブで作る
+### 9.1 Making it on the "Initial settings" tab
 
-上段の一番右の「初期設定」タブで、このファイルを画面で作れます。
+The rightmost top tab, "Initial settings", creates this file on screen.
 
-1. 組織で決めたい項目の左のチェックを入れ、値を選びます。チェックを入れていない項目はファイルに書かず、各自が自由に変えられます。
-   - 項目: イメージ形式・圧縮方式・圧縮レベル・分割サイズ（「50 GiB（標準）」「4095 MiB（FAT32 の保存先）」「分割なし」のボタンあり）・ハッシュ（物理保全・メモリ保全・論理保全）・取得後の検証・独立リーダーでの検証・保存先フォルダ・ログの保存先・担当者・表示言語・スリープ防止・終了の知らせ・知らせる言語・BitLocker の鍵を確かめられないときの取り方と容量の境目（3 章）・検証のとき、イメージファイルごとのハッシュも計算するか・メモ
-   - 「取得設定の今の値を入れる」で、物理保全の「取得設定」と、メモリ保全・論理保全のハッシュの値を各欄に入れられます（チェックは変わりません）。
-   - メモリ保全・論理保全の MD5・SHA-256 は必ず取得します。組織で決められるのは SHA-1 を加えるかどうかです。
-   - 圧縮方式を決めるときは、イメージ形式も一緒に決めます（圧縮方式は形式ごとに選べるものが違うため）。
-2. 下の「保存される内容」で、ファイルに書かれる内容を確認します。
-3. 「保存する」を押します。次に S-Imager を起動したときから効きます（今開いている画面の値は変わりません）。
+1. Tick the items the organization decides and choose their values. Unticked items are not written to the file, so each user can change them freely.
+   - Items: image format, compression method, compression level, segment size (with the buttons "50 GiB (standard)", "4095 MiB (FAT32 destination)" and "No split"), hashes (Physical, Memory and Logical), verification after acquisition, verification with the independent readers, destination folder, log location, examiner, display language, sleep prevention, completion sound, announcement language, the way for BitLocker volumes whose key cannot be confirmed and its size limit (chapter 3), whether the hash of each image file is computed when verifying, and a memo.
+   - "Use the current acquisition settings" fills each field with the values of "Acquisition settings" on the Physical tab and the hashes on the Memory and Logical tabs (the ticks are not changed).
+   - On the Memory and Logical tabs MD5 and SHA-256 are always taken. The organization decides only whether SHA-1 is added.
+   - Deciding the compression method also decides the image format, because the methods available differ by format.
+2. Check "Content to be saved", which shows what is written to the file.
+3. Click "Save". It takes effect from the next start of S-Imager (the values on the screen now do not change).
 
-- ファイルにあるがこの画面にない項目（`queue_depth` など）と、`_` で始まるメモは、そのまま残します。
-- 使えない項目（名前・型・範囲の誤り）は画面に表示し、保存すると消えます。
-- 「組織の既定値をやめる（ファイルを削除）」で、ファイルを削除できます。各自がこれまでに使っていた値はそのまま残ります。
-- ファイルは UTF-8 で書きます。メモ帳で直接直しても構いません。
+- Items in the file that this screen does not show (such as `queue_depth`) and memo items starting with `_` are kept as they are.
+- Invalid items (wrong name, type or range) are listed on the screen and removed when you save.
+- "Stop using organization defaults (delete the file)" deletes the file. The values each user has used so far are kept.
+- The file is written in UTF-8. You can also edit it directly in Notepad.
 
-### 9.2 ファイルの書き方
+### 9.2 Writing the file
 
-例: 分割サイズを 4 GiB 未満（FAT32 の保存先向け）にする場合
+Example: a segment size below 4 GiB (for FAT32 destinations) and English display
 
 ```json
 {
-  "_メモ": "○○課の既定値",
-  "segment_mb": 4095
+  "_note": "defaults of unit XX",
+  "segment_mb": 4095,
+  "language": "en"
 }
 ```
 
-- 書ける項目は「取得設定」の既定値と同じ名前です。主なもの: `segment_mb`（分割サイズ MiB、0〜1048576、0 で分割なし）、`format`（`"E01"` / `"RAW"` / `"AFF4"`）、`compression`、`level`、`hashes`（`["md5", "sha1", "sha256"]` から 1 つ以上。物理保全では、どの形式を選んでもこの組み合わせになります。既定は 3 つとも）、`memory_hashes`・`logical_hashes`（メモリ保全・論理保全のハッシュ。`"md5"` と `"sha256"` は必ず含め、`"sha1"` を足すかどうかを選びます。既定は 3 つとも）、`verify`、`examiner`、`language`（表示言語。`"auto"` / `"ja"` / `"en"`、12 章）、`announce`（終了を音で知らせる。`true` / `false`）、`announce_language`（`"en"` / `"ja"`）、`announce_name`、`announce_ext`（2.6 節）、`bitlocker_unconfirmed`（BitLocker の鍵を確かめられないときの取り方。`"auto"`（復号済みボリューム＋ディスクの残りの部分） / `"both"`（復号済みボリューム＋暗号化されたままのディスク全体） / `"size"`（容量で切り替え））、`bitlocker_size_gb`（容量で切り替えるときの境目 GB、1〜1048576、既定 1000）。
-- `_` で始まる項目はメモとして無視します。
-- 文字コードは UTF-8（BOM 付き可）またはメモ帳の ANSI（Shift_JIS）で構いません。
-- 各自が画面で値を変えて取得すると、その人の値が次回も使われます。組織側が `org_settings.json` の値を**変更した**ときは、次回起動時に全員の値が新しい組織の値に切り替わります。
-- ファイルの書式が誤っている、または使えない項目（名前の誤り・型の誤り・範囲外）があると、起動時に警告を出し、その項目は標準の既定値（分割サイズなら 50 GiB）を使います。
+- The item names are the same as the defaults of the settings. Main items: `segment_mb` (segment size in MiB, 0-1048576, 0 = no splitting), `format` (`"E01"` / `"RAW"` / `"AFF4"`), `compression`, `level`, `hashes` (one or more of `["md5", "sha1", "sha256"]`; on the Physical tab this set is used whichever format is chosen; all three by default), `memory_hashes` and `logical_hashes` (hashes for Memory and Logical acquisition; they must include `"md5"` and `"sha256"`, and `"sha1"` may be added; all three by default), `verify`, `examiner`, `language` (display language: `"auto"` / `"ja"` / `"en"`, chapter 12), `announce` (completion sound: `true` / `false`), `announce_language` (`"en"` / `"ja"`), `announce_name`, `announce_ext` (section 2.6), `bitlocker_unconfirmed` (how a BitLocker volume whose key cannot be confirmed is taken: `"auto"` (decrypted volume + the rest of the disk) / `"both"` (decrypted volume + the whole disk as encrypted) / `"size"` (by size)), `bitlocker_size_gb` (the size limit in GB for "by size", 1-1048576, default 1000).
+- Items starting with `_` are ignored as notes.
+- The encoding may be UTF-8 (with or without BOM) or Notepad's ANSI (Shift_JIS on Japanese Windows).
+- When a user changes a value in the screen and acquires, that user's value is used next time as well. When the organization **changes** a value in `org_settings.json`, everyone's value switches to the new organization value at the next start.
+- If the file format is wrong or contains items that cannot be used (wrong name, wrong type, out of range), a warning is shown at start and those items use the standard default (for the segment size, 50 GiB).
 
-## 10. メモリ保全
+## 10. Memory acquisition
 
-「メモリ保全」タブで、**いま動いている PC** の物理メモリを保存先に `<ファイル名>.mem`（RAW。ファイル内の位置 = 物理アドレス）として保存します。S-Imager を保全対象の PC 上で管理者として起動して使います。
+The "Memory" tab saves the physical memory of the **currently running PC** at the destination as `<name>.mem` (RAW; position in the file = physical address). Start S-Imager as administrator on the PC being acquired.
 
-- 保存先・作業フォルダ・ログは、Windows が入っているディスク以外（外付けディスク等）を指定します。空き容量は搭載メモリ + 2 GiB 必要です。FAT32 は使えません。
-- 同梱の WinPmem からドライバだけを取り出し（SHA-256 を照合）、S-Imager 専用のサービス名 `SImagerPmem` で読み込みます。WinPmem.exe は実行せず、Windows 標準の `pmem` サービスには触れません。取得後（中止・失敗を含む）にドライバを解放し、サービスの登録とドライバファイルを削除します。
-- ドライバのファイルは通常、作業フォルダ（USB など）に置きます。作業フォルダが NAS などネットワーク上のときだけ、この PC の `C:\Windows\Temp` に一時的に置き、読み込んだらすぐ削除します（約 46 KB）。Windows はドライバをネットワーク上から読み込めないためです（Windows 本体の権限では NAS のパスワードが使えません）。置いた場所・時刻・SHA-256 と削除した時刻は保全ログに残ります。イメージ・ログは作業フォルダ・保存先のまま NAS に書きます。
-- 読み取りは PTE 再マップ方式が既定です。使えない PC では \Device\PhysicalMemory 方式に切り替え、ログに「読めないページをドライバが 0 で埋め、エラーとして通知しない方式」と記録します。
-- 読めなかったページは 0 で埋め、位置と長さをログの「読み取れなかった範囲」に記録します。この場合、結果は黄色で「読めなかった範囲」と表示されます。
-- MD5 / SHA-1 / SHA-256 を読み取りと同時に計算し、完成後にファイルを読み直して照合します（検証）。MD5 と SHA-256 は必ず取得します。SHA-1 は既定で取得し、外すこともできます（物理保全の「ディスクの取得の前にメモリも保全する」でも、メモリ保全タブの選択を使います）。
-- メモリは取得中も変化し続けます。ドライバの読み込みとサービス登録で、メモリ・レジストリ・イベントログも変化します。ログの「メモリ保全に伴う処理」に、行った操作を時刻つきで記録しています。
-- 物理保全の取得設定で「ディスクの取得の前にメモリも保全する」を選ぶと、ディスクを開く前に同じ保存先へ `.mem` を作ります（メモリ保全に失敗してもディスクの取得は続けます）。取得元にシステムディスク（Windows が入っているディスク）か Windows のボリュームを選ぶと、このチェックは自動でオンになります（それ以外を選ぶとオフに戻ります）。自分でチェックを切り替えた後は、その選択を優先します。
+- Use a destination, work folder and log location on a disk other than the one Windows is installed on (e.g. an external disk). The free space needed is the installed memory + 2 GiB. FAT32 cannot be used.
+- Only the driver is extracted from the bundled WinPmem (SHA-256 checked) and loaded under S-Imager's own service name `SImagerPmem`. WinPmem.exe is not executed and the Windows standard `pmem` service is not touched. After the acquisition (including cancellation and failure) the driver is unloaded and the service registration and the driver file are deleted.
+- The driver file is normally placed in the work folder (such as a USB drive). Only when the work folder is on the network (such as a NAS) is it placed temporarily in `C:\Windows\Temp` on this PC and deleted right after loading (about 46 KB), because Windows cannot load a driver from the network (the NAS password cannot be used with the permissions of Windows itself). The location, time and SHA-256, and the time of deletion, are recorded in the acquisition log. The image and logs are still written to the NAS.
+- The default read method is PTE remapping. On PCs where it cannot be used, the \Device\PhysicalMemory method is used instead, and the log records that this is "a method in which the driver fills unreadable pages with 0 without reporting an error".
+- Pages that could not be read are filled with 0, and their positions and lengths are recorded in the "unreadable ranges" of the log. In this case the result is shown in yellow as "unreadable ranges".
+- MD5 / SHA-1 / SHA-256 are computed while reading; after completion the file is re-read and compared (verification). MD5 and SHA-256 are always taken; SHA-1 is taken by default and can be turned off (the memory acquisition before a disk acquisition on the Physical tab uses the choice on the Memory tab).
+- Memory keeps changing during the acquisition. Loading the driver and registering the service also change memory, the registry and the event logs. The log section "Actions performed for memory acquisition" records every action with a timestamp.
+- If "Also acquire memory before the disk acquisition" is selected in the physical acquisition settings, the `.mem` is created at the same destination before the disk is opened (the disk acquisition continues even if the memory acquisition fails). When the system disk (the disk with Windows) or the Windows volume is chosen as the source, this checkbox is turned on automatically (choosing another source turns it off again). Once you change the checkbox yourself, your choice is kept.
 
-## 11. USBライトブロッカー
+## 11. USB Write Blocker
 
-上段の「USBライトブロッカー」タブで、Windows に取得元への書き込みを拒否させます。管理者として起動している必要があります。次の 3 つの Windows の仕組みを使い、どれも Windows 自身の設定として行います（S-Imager がディスクを書き込み権限付きで開くことはなく、ディスクには何も書き込みません）。
+The "USB Write Blocker" tab at the top makes Windows refuse writes to the source. S-Imager must be running as administrator. It uses three Windows mechanisms, all as Windows' own settings (S-Imager never opens a disk with write access for this, and nothing is written to the disks).
 
-| 仕組み | 効く範囲 | 設定の場所 |
+| Mechanism | Covers | Where it is kept |
 |---|---|---|
-| USB 記憶装置の書き込み禁止（`WriteProtect`） | USB メモリなど（USBSTOR）。UAS 接続の USB SSD には効きません | `HKLM\SYSTEM\CurrentControlSet\Control\StorageDevicePolicies` |
-| 新しいディスクのポリシー `OfflineAll`（diskpart の `san policy=offlineAll` と同じ） | この PC に初めて接続したディスク（USB・SATA などの接続方式によらない）を、オフライン・読み取り専用にする | Windows の記憶域の設定（`Set-StorageSetting`） |
-| ディスク単位のオフライン・読み取り専用（`Set-Disk`） | 一覧で選んだディスク。以前この PC に接続したことのある機器用 | この PC のレジストリ（そのディスクの `Device Parameters\Partmgr\Attributes`） |
+| USB storage write protection (`WriteProtect`) | USB flash drives etc. (USBSTOR). Not honoured by USB SSDs on UAS bridges | `HKLM\SYSTEM\CurrentControlSet\Control\StorageDevicePolicies` |
+| New-disk policy `OfflineAll` (same as diskpart `san policy=offlineAll`) | Disks connected to this PC for the first time, on any bus (USB, SATA, ...), come up offline and read-only | Windows storage settings (`Set-StorageSetting`) |
+| Per-disk offline + read-only (`Set-Disk`) | The disk selected in the list; for devices this PC has seen before | This PC's registry (`Device Parameters\Partmgr\Attributes` of that disk) |
 
 
-1. 保存先のディスクを先に接続します（有効にした後に接続すると、保存先もオフラインになりドライブ文字が付きません）。
-2. 取得元を**接続する前に**「USB ライトブロッカーを有効にする」を押します。
-3. 取得元を接続します。一覧の「書き込み」が **禁止**（緑）、「状態」が「オフライン・読み取り専用」になったことを確認します（4 秒ごとに自動更新）。
-4. **可**（赤）のままなら（以前この PC に接続したことのある機器など）、その機器を一覧で選び「選んだ機器を読み取り専用にする」を押します。「状態」に「（S-Imager が設定）」と付き、「書き込み」が「禁止」になります。抜き差ししても保たれます。
-5. 取得が終わったら「解除する」を押します。有効にする前の設定と、S-Imager が読み取り専用にしたディスクを元に戻します。有効のまま S-Imager を終了しようとすると、解除するか確認します。
+1. Connect the destination disk first (a disk connected after enabling also comes up offline and gets no drive letter).
+2. **Before connecting** the source, press "Enable the USB write blocker".
+3. Connect the source. Check in the list that "Write" has become **not allowed** (green) and the state is "Offline, read-only" (refreshed every 4 seconds).
+4. If it stays **Writable** (red) (for example a device this PC has seen before), select it in the list and press "Make the selected device read-only". The state then shows "(set by S-Imager)" and "Write" becomes "not allowed". This survives re-plugging.
+5. When the acquisition is finished, press "Disable". The settings before enabling and the disks S-Imager made read-only are restored. If you try to exit S-Imager while it is still enabled, you are asked whether to disable it.
 
-注意:
+Notes:
 
-- オフラインのディスクはボリュームがマウントされず、ドライブ文字も付きませんが、S-Imager はディスク全体を読み取り専用で取得できます（2026-10-23 実測。BitLocker は各パーティション先頭の印で判定して表示します）。ボリューム単位の取得・BitLocker の回復キーの取得は、ボリュームが見えないためできません。
-- 解除するときに接続されていなかったディスクは読み取り専用のまま残り、メッセージと一覧の下に表示されます。接続して一覧で選び「選んだ機器の読み取り専用を解除する」を押してください。新しいディスクのポリシーでオフラインになった保存先のディスクも、同じボタンで使えるようにできます（証拠でないことを確認するメッセージが出ます）。
-- 有効にする前の設定は `StorageDevicePolicies` キーの `SImagerPreviousWriteProtect`・`SImagerPreviousSanPolicy` に、S-Imager が読み取り専用にしたディスク（インスタンス ID・USB 機器のインスタンス ID・元の状態）は `SImagerReadOnlyDisks` に記録します。
-- 他のツールで既に有効になっていた場合も「有効」と表示し、「解除する」で 0 にします。
-- UAS 接続の USB SSD（Realtek RTL9210 の外付けケースに入れた NVMe SSD）は、`WriteProtect` では「可」のままでしたが、ディスク単位のオフライン・読み取り専用で「禁止」になり、抜き差し後も保たれることを確認しています（2026-10-23）。この PC に初めて接続した状態（この PC の記録を消して再現）では、有効にしておくだけで新しいディスクのポリシーによりオフライン・読み取り専用になることも確認しています。
-- 状態は「取得開始前の確認」の「書き込み防止状態」と、保全ログ（TXT の［取得元］、JSON の `spec.source.write_state.usb_write_blocker`）に記録されます。取得元に実際に効いているか（「有効（取得元は書き込み禁止になっています）」「有効ですが、取得元は書き込み可のままです」「有効（取得元は USB 接続ではないため対象外）」）で記録し、取得開始時に取得元へ問い合わせて記録し直します。有効なのに取得元が書き込み可のままなら、安全確認に「注意」の行が出ます（取得元は読み取り専用で開くため、開始は止めません）。物理保全とレスキュー保全の両方が対象です。
-- ソフトウェアによる書き込み防止であり、ハードウェアライトブロッカーと同等ではありません。
-- 取得元が USB 接続なら、USB 機器のインスタンス ID（例: `USB\VID_0BDA&PID_9210\MSFT30012938051AA3`）・VID / PID・USB シリアル（Windows の記録）・機器が報告する名前・接続位置（ポート・ハブ）・ドライバを、取得元の詳細と保全ログ（TXT の［取得元］、JSON の `spec.source.usb`）に記録します。USB シリアルに `&` が含まれる場合は、機器がシリアルを報告しないため Windows が接続位置から付けた値で、機器固有の値ではありません。論理保全でも、取得元のパスが USB 接続のディスクにあれば同じ項目を保全ログ（TXT の［取得元］、JSON の `media.sources[].usb_devices`）に記録します。
+- An offline disk has no mounted volume and no drive letter, but S-Imager can still acquire the whole disk read-only (measured 2026-10-23; BitLocker is shown by the signature at the start of each partition). Volume acquisition and BitLocker recovery-key capture are not possible because no volume is visible.
+- A disk that is not connected when disabling stays read-only and is listed in a message and below the list. Connect it, select it and press "Release the selected device". The same button also brings a destination disk online that the new-disk policy took offline (you are asked to confirm that it is not evidence).
+- The settings before enabling are recorded in `SImagerPreviousWriteProtect` and `SImagerPreviousSanPolicy` under the `StorageDevicePolicies` key; the disks S-Imager made read-only (instance ID, USB device instance ID, previous state) in `SImagerReadOnlyDisks`.
+- If another tool had already enabled it, it is shown as "enabled", and "Disable" sets it to 0.
+- A USB SSD on a UAS bridge (an NVMe SSD in a Realtek RTL9210 enclosure) stayed "Writable" with `WriteProtect`, but became "not allowed" with the per-disk offline + read-only state, which survived re-plugging (measured 2026-10-23). Connected as a never-seen disk (reproduced by removing this PC's record of it), it also came up offline and read-only through the new-disk policy alone.
+- The state is recorded in "Write protection state" of the confirmation before starting the acquisition and in the acquisition log (TXT: [Source]; JSON: `spec.source.write_state.usb_write_blocker`). It is recorded by whether it actually takes effect on the source ("the source is write-protected", "the source is still writable", "does not apply: the source is not connected over USB"), and re-checked against the source when the acquisition starts. If it is enabled but the source is still writable, a "notice" row appears in the safety check (the source is opened read-only, so the start is not blocked). This applies to physical and rescue acquisition.
+- This is write protection in software and not equivalent to a hardware write blocker.
+- For a USB-connected source, the USB device instance ID (e.g. `USB\VID_0BDA&PID_9210\MSFT30012938051AA3`), VID / PID, USB serial (as recorded by Windows), the name reported by the device, the connection position (port, hub) and the driver are recorded in the source details and in the acquisition log (TXT: [Source]; JSON: `spec.source.usb`). A USB serial containing `&` was derived by Windows from the connection position because the device reports none; it is not unique to the device. Logical acquisition records the same items when a source path is on a USB-connected disk (TXT: [Source]; JSON: `media.sources[].usb_devices`).
 
-### 11.1 自動マウント
+### 11.1 Automount
 
-同じタブの「自動マウント」で、新しく接続した機器のボリュームを Windows が自動でマウントするかどうかを切り替えます（`mountvol /N`・`mountvol /E`、diskpart の `automount disable`・`automount enable` と同じ設定）。USB に限らず、すべての接続方式の新しいボリュームが対象です。ただし **USB メモリなどのリムーバブル媒体は対象外**で、無効にしても、記録を消しても、Windows がマウントしてドライブ文字を付けます（Microsoft の資料に「リムーバブル媒体は常に自動でマウントされる」とあり、USB メモリで実際にマウントされることを確認しています（2026-10-27））。USB 接続の外付け HDD・SSD は、通常はリムーバブル媒体ではないため対象です。管理者として起動している必要があります。
+"Automount" on the same tab switches whether Windows automatically mounts the volumes of newly connected devices (the same setting as `mountvol /N` / `mountvol /E` and diskpart `automount disable` / `automount enable`). It applies to new volumes on every connection type, not only USB. However, **removable media such as USB flash drives are not covered**: even when automount is disabled and the records are deleted, Windows mounts them and assigns drive letters (Microsoft's documentation says removable media are always mounted automatically, and a USB flash drive was confirmed to be mounted (2026-10-27)). USB-connected external HDDs and SSDs are normally not removable media, so they are covered. S-Imager must be running as administrator.
 
-1. 保存先にする機器を先に接続しておきます。
-2. 「自動マウントを無効にする」を押し、表示が「無効」（緑）になったことを確認します。
-3. 取得元を外したまま「接続していない機器のドライブ文字の記録を消す」を押します（`mountvol /R`、diskpart の `automount scrub` と同じ）。以前この PC に接続したことのある取得元も、初めての機器として扱われ、ドライブ文字が付かなくなります。
-4. 取得元を接続します。新しいボリュームにはドライブ文字が付かず、エクスプローラー・検索の索引作成・ウイルス対策などが取得元を開く機会を減らせます。取得元の選択（物理ディスク・ドライブ文字のないボリューム）はそのまま行えます。
-5. 取得が終わったら「自動マウントを有効に戻す」を押します。S-Imager で無効にしたまま終了しようとすると、有効に戻すか確認します（S-Imager を起動する前から無効だった場合は確認しません）。
+1. Connect the device you will use as the destination first.
+2. Press "Disable automount" and check that the state shows "disabled" (green).
+3. With the source still disconnected, press "Forget the drive letters of disconnected devices" (the same as `mountvol /R` and diskpart `automount scrub`). A source that has been connected to this PC before is then treated as a new device and gets no drive letter.
+4. Connect the source. New volumes get no drive letter, which reduces the chances that Explorer, search indexing, antivirus software and so on open the source. Selecting the source (a physical disk, or a volume without a drive letter) works as usual.
+5. When the acquisition is finished, press "Re-enable automount". If you try to exit S-Imager while it is still disabled by S-Imager, you are asked whether to re-enable it (not when it was already disabled before S-Imager started).
 
-注意:
+Notes:
 
-- 設定は再起動後も残ります（レジストリ `HKLM\SYSTEM\CurrentControlSet\Services\mountmgr` の `NoAutoMount`）。
-- 以前この PC に接続したことのある機器には、前と同じドライブ文字が付きます。Windows がレジストリ `HKLM\SYSTEM\MountedDevices` に覚えているためです。手順 3 のボタンは、今接続していない機器の記録をここから消します。接続中の機器の記録は消えません。
-- 記録を消すと、ふだん使う外付けディスクも次に接続したときに前と違うドライブ文字になることがあります。消したドライブ文字は、押した後に表示されます。ディスクには何も書き込みません。
-- 書き込み防止ではありません。ファイルシステムが取得元を開くこと自体は防げないため、書き込みを防ぐには USB ライトブロッカーまたはハードウェアライトブロッカーを併用してください。
-- 状態は「取得開始前の確認」の「書き込み防止状態」と、保全ログ（TXT の［取得元］、JSON の `spec.source.write_state.automount`）に記録されます。記録されるのは取得元を選んだ時点の状態です。無効でも取得元がリムーバブル媒体の場合は、「無効。ただし取得元はリムーバブル媒体（USB メモリ等）のため、Windows はこの設定にかかわらずマウントする」と記録します。
-- 管理者として起動していないときは、レジストリの値から状態を表示します（切り替えはできません）。
-- 動作確認用に `tools\automount_admin_check.bat`（管理者として実行）があります。小さなテスト用 VHD を作り、無効の間はドライブ文字が付かないこと、ドライブ文字の記録が残っていると無効でも付くこと、記録を消すと付かなくなることを確かめてから、実行前の状態に戻して VHD を削除します（消したほかの機器の記録も書き戻します）。
+- The setting remains after a restart (registry `NoAutoMount` in `HKLM\SYSTEM\CurrentControlSet\Services\mountmgr`).
+- Devices that have been connected to this PC before get the same drive letters as before, because Windows remembers them in the registry `HKLM\SYSTEM\MountedDevices`. The button in step 3 deletes the records of devices that are not connected now from there. The records of connected devices are kept.
+- After the records are deleted, external disks you use regularly may also get a different drive letter the next time they are connected. The drive letters forgotten are shown after pressing the button. Nothing is written to any disk.
+- This is not write protection. It does not prevent the file system from opening the source, so to prevent writes use the USB write blocker or a hardware write blocker as well.
+- The state is recorded in "Write protection state" of the confirmation before starting the acquisition and in the acquisition log (TXT: [Source]; JSON: `spec.source.write_state.automount`). The state recorded is the state at the time the source was selected. When it is disabled but the source is removable media, "disabled; however, the source is removable media (a USB flash drive, etc.), so Windows mounts it regardless of this setting" is recorded.
+- When S-Imager is not running as administrator, the state is shown from the registry value (it cannot be switched).
+- For checking the behaviour there is `tools\automount_admin_check.bat` (run as administrator). It creates a small test VHD, checks that it gets no drive letter while automount is disabled, that it does get one while disabled if its drive letter is still remembered, and that it gets none after the records are deleted, then restores the previous state and deletes the VHD (the deleted records of other devices are written back).
 
-### 11.2 USB メモリの読み取り拒否
+### 11.2 Read denial for USB flash drives
 
-USB メモリ・SD カードなどのリムーバブル媒体は、自動マウントを無効にしてもマウントされます。これを防ぐには、同じ「自動マウント」欄の「USB メモリの読み取り拒否を有効にする」を押します。グループ ポリシー「リムーバブル ディスク: 読み取りアクセスの拒否」と同じ設定です（レジストリ `HKLM\SOFTWARE\Policies\Microsoft\Windows\RemovableStorageDevices\{53f5630d-b6bf-11d0-94f2-00a0c91efb8b}` の `Deny_Read`）。管理者として起動している必要があります。
+Removable media such as USB flash drives and SD cards are mounted even when automount is disabled. To prevent this, press "Turn on read denial for USB flash drives" in the same "Automount" group. It is the same setting as the group policy "Removable Disks: Deny read access" (registry `HKLM\SOFTWARE\Policies\Microsoft\Windows\RemovableStorageDevices\{53f5630d-b6bf-11d0-94f2-00a0c91efb8b}`, value `Deny_Read`). S-Imager must be running as administrator.
 
-1. 保存先・回復キーの読み込みに USB メモリを使わないことを確かめます（有効の間は使えません）。
-2. 「USB メモリの読み取り拒否を有効にする」を押し、確認に「はい」と答えます。表示が「有効」（緑）になったことを確認します。
-3. 取得元の USB メモリを接続します。すでに接続している場合は、一度抜いて挿し直します（接続済みの機器には、抜き差しするまで効きません）。
-4. ドライブ文字は付かず、エクスプローラーでも開けません。取得は物理ディスク一覧から PhysicalDrive を選んで行います。
-5. 取得が終わったら「読み取り拒否を元に戻す」を押し、USB メモリを抜き差しします。S-Imager で有効にしたまま終了しようとすると、元に戻すか確認します（S-Imager 以外で有効にされていた場合は確認しません）。
+1. Make sure no USB flash drive is needed as the destination or to load recovery keys (they cannot be used while it is on).
+2. Press "Turn on read denial for USB flash drives" and answer "Yes". Check that the state shows "On" (green).
+3. Connect the source USB flash drive. If it is already connected, unplug it and plug it in again (devices already connected are not affected until then).
+4. It gets no drive letter and cannot be opened in Explorer. Acquire it by selecting its PhysicalDrive in the physical disk list.
+5. When the acquisition is finished, press "Undo read denial" and unplug and plug in the USB flash drive. If you try to exit S-Imager while S-Imager has it turned on, it asks whether to undo it (it does not ask if it was turned on by something other than S-Imager).
 
-注意:
+Notes:
 
-- 2026-10-27 に Windows 11 Pro と USB メモリで確認した内容: 有効にしただけでは変わらず、抜き差しした後はドライブ文字が付かなくなり、物理ディスク（`\\.\PhysicalDrive3`）は S-Imager と同じ読み方（読み取り専用ハンドル）で読めました。元に戻して抜き差しすると、ドライブ文字が戻りました。
-- 設定は再起動後も残ります。元に戻すと、S-Imager が有効にする前の値（未設定なら値とキーを削除）に戻します。前の値は `HKLM\SYSTEM\CurrentControlSet\Control\StorageDevicePolicies` の `SImagerPreviousDenyRead` に控えます。
-- 書き込みを防ぐ設定ではありません。書き込みを防ぐには USB ライトブロッカーまたはハードウェアライトブロッカーを併用してください。
-- 組織のグループ ポリシーで同じ項目が設定されている場合は、グループ ポリシーの更新で上書きされることがあります。
-- 状態は「取得開始前の確認」の「書き込み防止状態」と、保全ログ（TXT の［取得元］、JSON の `spec.source.write_state.removable_deny_read`）に記録されます。
-- 手作業で確かめるための `tools\removable_policy\removable_policy_check.bat` もあります（使い方は同じフォルダーの `使い方.txt`）。
+- Checked on 2026-10-27 with Windows 11 Pro and a USB flash drive: nothing changed right after turning it on; after re-plugging, the drive got no drive letter, and the physical disk (`\\.\PhysicalDrive3`) could be read the way S-Imager reads (read-only handle). After undoing it and re-plugging, the drive letter came back.
+- The setting remains after a restart. Undoing it restores the value from before S-Imager turned it on (if it was not configured, the value and the keys are removed). The previous value is kept in `SImagerPreviousDenyRead` under `HKLM\SYSTEM\CurrentControlSet\Control\StorageDevicePolicies`.
+- This setting does not prevent writes. To prevent writes, use the USB write blocker or a hardware write blocker as well.
+- If the organization's group policy sets the same item, a group policy refresh may overwrite it.
+- The state is recorded in "Write protection state" of the confirmation before starting the acquisition and in the acquisition log (TXT: [Source]; JSON: `spec.source.write_state.removable_deny_read`).
+- For checking it by hand there is `tools\removable_policy\removable_policy_check.bat` (see `使い方.txt` in the same folder).
 
-### 11.3 Windows の設定を元に戻す
+### 11.3 Putting Windows settings back
 
-画面右上の「Windows の設定を元に戻す…」で、S-Imager が変えたまま残っている Windows の設定を一覧にし、チェックしたものを元に戻せます。
+"Put Windows settings back…" at the top right lists the Windows settings S-Imager changed and left changed, and puts back the checked ones.
 
-| 設定 | 一覧に出るとき |
+| Setting | Listed when |
 |---|---|
-| USB ライトブロッカー | S-Imager で有効にしたまま |
-| 読み取り専用にした USB ディスク | 「書き込み防止」タブで読み取り専用にしたディスクが、そのまま残っている（ライトブロッカーが有効なときは、ライトブロッカーの行にディスク名を出し、一緒に元に戻します） |
-| 新しいディスクの扱い（SAN ポリシー） | ライトブロッカーが変えた値だけが残っている（解除が途中で終わったときなど） |
-| USB メモリの読み取り拒否 | S-Imager で有効にしたまま |
-| Windows の読み取りの待ち時間 | レスキュー保全の画面で変えたまま（元に戻すと、Windows の再起動後に効きます） |
-| 自動マウント | S-Imager で無効にしたまま |
-| ドライブの最適化（トリム） | 取得が途中で終わり、自動実行を止めたまま |
-| メモリ保全のドライバ | 取得が途中で終わり、サービスが登録されたまま |
+| USB write blocker | S-Imager turned it on and it is still on |
+| USB disks made read-only | Disks made read-only on the Write protection tab are still read-only (while the write blocker is on, the disk names are shown on the write blocker row and put back with it) |
+| How new disks are brought online (SAN policy) | Only the value the write blocker changed is left (for example, when turning it off did not finish) |
+| Read denial for USB flash drives | S-Imager turned it on and it is still on |
+| Windows read timeout | Changed on the rescue acquisition screen and not put back (putting it back takes effect after Windows restarts) |
+| Automount | S-Imager turned it off and it is still off |
+| Optimize Drives (trim) | An acquisition did not end normally and scheduled runs are still stopped |
+| Memory acquisition driver | An acquisition did not end normally and the service is still registered |
 
-- 取得が途中で終わったために残っている設定（新しいディスクの扱い・ドライブの最適化・メモリ保全のドライバ）があると、起動したときにこの一覧を開きます。これらには最初からチェックが入っています。
-- 読み取り専用にした USB ディスクは、取得では変えず、「書き込み防止」タブのボタンでだけ変わります。証拠のディスクを守ったままにしていることがあるため、起動時には開かず、チェックも入れません。
-- 画面で切り替えた設定はわざと残している場合があるため、起動時には一覧を開かず、ボタンに「元に戻していない設定 N 件…」と橙色で表示します。チェックは入っていません。
-- 一覧を開くだけでは何も変えません。元に戻すには、S-Imager を管理者として起動している必要があります。戻せなかった設定は、理由を表示します。
-- 一覧は、各機能が残した「変える前の値」の記録（`StorageDevicePolicies` キーなど）から作ります。
+- When a setting is left over because an acquisition did not end normally (how new disks are brought online, Optimize Drives, the memory acquisition driver), the list opens at start-up, with those settings checked.
+- USB disks are made read-only only with the button on the Write protection tab, never by an acquisition. They may be evidence disks kept protected on purpose, so the list does not open for them at start-up and they are not checked.
+- Settings switched on screen may have been left on purpose, so the list does not open for them at start-up; the button shows "N setting(s) not put back…" in orange instead, and they are not checked.
+- Opening the list changes nothing. Putting settings back needs S-Imager to run as administrator. A setting that could not be put back is shown with the reason.
+- The list is made from the "value before the change" each feature records (the `StorageDevicePolicies` key and others).
 
-## 12. 表示言語（日本語 / English）
+## 12. Display language (Japanese / English)
 
-画面右上の言語の選択で「自動 / Auto」「日本語」「English」を選べます。
+The language selector at the top right of the window offers "自動 / Auto", "日本語" (Japanese) and "English".
 
-- 「自動」（既定）は Windows の表示言語が日本語なら日本語、それ以外なら英語で表示します。
-- 選んだ言語は次回の起動から切り替わります（取得中に表示が変わることはありません）。設定は作業フォルダの `settings\settings.json`（`language`）に保存されます。
-- 組織で言語を決めておく場合は `org_settings.json` に `"language": "en"` などと書きます（9 章）。
-- 保全ログ（TXT）と取得中のメッセージは、**取得した時点の表示言語**で出力します。JSON ログの項目名と状態コード（`COMPLETE`・`PASS` など）は言語によらず同じで、使った言語を `language`（`"ja"` / `"en"`）に記録します。
-- 日本語で取得したときのログは、言語切り替えの導入前と同じ内容です。
-- 画面右上の「© 2026 msuic」を押すと、版・著作権者・ライセンスを表示します。
+- "Auto" (default) shows Japanese when the Windows display language is Japanese, and English otherwise.
+- The selected language takes effect at the next start (the display never changes during an acquisition). The setting is saved in `settings\settings.json` (`language`) in the work folder.
+- To fix the language for an organization, write e.g. `"language": "en"` in `org_settings.json` (chapter 9).
+- The acquisition log (TXT) and the messages during acquisition are written in **the display language in use at acquisition time**. The item names and status codes of the JSON log (`COMPLETE`, `PASS` and so on) are the same in every language, and the language used is recorded as `language` (`"ja"` / `"en"`).
+- Logs of acquisitions in Japanese are the same as before the language switch was introduced.
+- Click "© 2026 msuic" at the top right of the window to see the version, the copyright holder and the license.
 
-## 13. 復元・複製（イメージ → ディスク、ディスク → ディスク）
+## 13. Restore / Clone (image to disk, disk to disk)
 
-上段の「復元・複製」タブで、証拠イメージを別の物理ディスクへセクタ単位で書き戻します（復元）。コピー元にディスクを選ぶと、ディスクからディスクへ直接複製します（D2D）。管理者として起動している必要があります。**S-Imager がディスクへ書き込むのはこの機能だけです。**
+The "Restore / Clone" tab writes an evidence image back to another physical disk, sector by sector (restore). When you choose a disk as the source, it copies directly from disk to disk (D2D). S-Imager must run as administrator. **This is the only feature in which S-Imager writes to a disk.**
 
 
-1. 「コピー元」で、イメージファイル（E01 / Ex01 / AFF4 / RAW / VHD / VHDX。分割 RAW は先頭の `.001`）か、ディスクを選びます。ディスクは読み取り専用で開きます。
-2. 「復元先ディスク」の一覧から書き込み先を選びます。次のディスクは灰色で、選べません。理由は「状態」列に出ます。
-   - Windows が入っているディスク
-   - コピー元のディスク
-   - 書き込み禁止のディスク（USB ライトブロッカーを有効にしている場合を含む）
-   - イメージ・ログ・作業フォルダと同じディスク
-   - 容量がコピー元より小さいディスク
-   - セクタサイズがコピー元と違うディスク
-3. 必要なら「コピー元より後ろの領域をゼロで埋める」を選びます。選ばない場合、復元先がコピー元より大きいと、後ろの部分に以前のデータが残ります（末尾 1 MiB だけは消去します）。
-4. 必要なら「書き込む前にコピー元を最後まで読んで確かめる（時間がかかります）」を選びます（既定はオフ）。読めない所や、イメージに記録されたハッシュとの不一致があれば、復元先に書き込まずに止めます。
-5. 「書き込み開始」を押し、確認画面に復元先のディスク番号を入力します。確認画面にはコピー元のファイル数と媒体サイズも出ます。番号が違うと書き込みません。
+1. Under "Source", choose an image file (E01 / Ex01 / AFF4 / RAW / VHD / VHDX; for split RAW, the first `.001`) or a disk. A source disk is opened read-only.
+2. Choose the target in the "Target disk" list. The following disks are greyed out and cannot be selected; the "Status" column gives the reason:
+   - the disk that contains Windows
+   - the source disk
+   - write-protected disks (including those blocked by the USB Write Blocker)
+   - the disk that holds the image, logs or work folder
+   - disks smaller than the source
+   - disks with a different sector size from the source
+3. If needed, select "Fill the area after the source with zeros". Otherwise, when the target is larger than the source, the previous data remains in the area after it (only the last 1 MiB is erased).
+4. If needed, select "Read the whole source before writing to check it (takes longer)" (off by default). If any part cannot be read or the hash recorded in the image does not match, it stops without writing to the target.
+5. Click "Start writing" and type the target disk number in the confirmation, which also shows the number of source files and the media size. If the number does not match, nothing is written.
 
-書き込みは次の順で行います。
+Writing happens in this order:
 
-1. 復元先に触れる前に、コピー元の構成（分割ファイル・AFF4 のボリュームがそろっているか）を確かめ、先頭と最後のブロックを読みます。読めなければ復元先には何も書き込みません。4 の確認を選んだときは、ここでコピー元を最後まで読みます。
-2. 開始時に、選択時のディスクと同じものかを、シリアル番号・容量・パーティション構成などで照合し直します。違えば何も書き込みません。
-3. 復元先のボリュームをロックし、マウントを解除します。開いているファイルがあって解除できなければ、何も書き込みません。
-4. 先頭 4 MiB と、復元先の末尾 1 MiB をゼロにします。
-5. 先頭以外を書き込み、最後に先頭（パーティション表）を書きます。途中で中止・失敗した場合は、先頭がゼロのまま残ります。このため Windows は未初期化のディスクと見なし、中身をマウントしません。
-6. 書き込み後、同じディスクを読み戻して MD5 / SHA-256 を照合します（「書き込み後に読み戻してハッシュを照合する」、既定でオン）。E01 などに記録されたハッシュとも照合します。
-7. Windows にパーティション表を読み直させます。
+1. Before the target is touched, the structure of the source (all segment files / AFF4 volumes present) is checked and its first and last blocks are read. If they cannot be read, nothing is written to the target. With the check in step 4, the whole source is read here.
+2. At the start, S-Imager checks again, by serial number, size, partition layout and so on, that the disk is the one you selected. If not, nothing is written.
+3. The volumes on the target are locked and dismounted. If one cannot be dismounted because files are open, nothing is written.
+4. The first 4 MiB and the last 1 MiB of the target are set to zero.
+5. Everything except the start is written, and the start (partition table) is written last. If writing is cancelled or fails, the start stays zero, so Windows sees an uninitialized disk and does not mount its contents.
+6. After writing, the same disk is read back and MD5 / SHA-256 are compared ("Read back after writing and compare the hashes", on by default). The hashes stored in an E01 and similar images are compared as well.
+7. Windows is asked to read the partition table again.
 
-結果の色: 読み戻しの照合が一致し、コピー元も記録どおりなら緑。書き込みのときに読んだコピー元が、イメージに記録されたハッシュと一致しなかったときは、復元先には書き終えていても赤で「復元済み・入力不一致」とします（ログの「入力の照合」に FAIL と、どのハッシュが違ったかを書きます）。
+Result colour: green when the read-back matches and the source matches its record. When the source read while writing does not match the hash recorded in the image, the result is red, "Restored, input mismatch", even though the target was written (the log's "Input check" says FAIL and which hash differed).
 
-速さ:
+Speed:
 
-- 書き込み・読み戻しの I/O は 8 個まで同時に出します。
-- E01 / Ex01 の展開は 4 本、RAW・VHD・VHDX・コピー元ディスクの読み込みは 2 本で並行して行います（CPU の数がそれより少なければ CPU の数）。
-- MD5 と SHA-256 は別々のスレッドで計算します。
-- 1 回ごとのライトスルーは使いません。代わりに、次の 3 回、装置のキャッシュを確定（フラッシュ）させて順序を保ちます。
-  - 最初のゼロ書きの後
-  - 先頭を書く前
-  - 最後
-- 処理側の上限は、開発機で約 700 MiB/s です（いちばん遅いのは MD5 の計算）。通常は、復元先またはコピー元のディスクの速さで決まります。
+- Up to 8 write and read-back I/Os are issued at the same time.
+- E01 / Ex01 are decompressed by 4 readers in parallel; RAW, VHD, VHDX and a source disk are read by 2 (or by as many as there are CPUs, if fewer).
+- MD5 and SHA-256 are computed in separate threads.
+- Write-through on every write is not used. Instead, the device cache is flushed three times to keep the order:
+  - after the first zero writes
+  - before writing the start
+  - at the end
+- The processing limit is about 700 MiB/s on the development PC (MD5 is the slowest part). Normally the speed is set by the target or source disk.
 
-ログ: ログ保存先に `restore_PhysicalDrive<番号>_<日時>.log.txt` / `.log.json`（D2D は `d2d_…`）を作ります。内容は次のとおりです。
+Logs: `restore_PhysicalDrive<number>_<date>.log.txt` / `.log.json` (D2D: `d2d_…`) are written to the log folder. They record:
 
-- コピー元・復元先の識別情報
-- 書き込み前のパーティション
-- ロックしたボリューム
-- 書き込んだ範囲
-- 照合結果
+- the identity of the source and the target
+- the partitions before writing
+- the locked volumes
+- the written range
+- the check result
 
-ログ保存先が復元先かコピー元のディスク上にある場合は、書き込みを始めず、ログも作りません。
+If the log folder is on the target disk or on the source disk, nothing is written and no log is created.
 
-注意:
+Notes:
 
-- 書き込み後、Windows が復元先のボリュームを認識してマウントすると、Windows 自身が書き込むことがあります（索引・ごみ箱・ボリューム情報など）。照合値は書き込み直後の値です。
-- D2D でコピー元に読めないセクタがあると、そこで中止します。傷んだ媒体は先にレスキュー保全でイメージにしてから、そのイメージを復元してください。
-- イメージに記録された不良範囲（ゼロ埋めされた部分）は、ゼロのまま書き込みます。
-- 動作中の Windows のディスクをコピー元にすると、書き込み中に内容が変わるため、一時点の状態にはなりません（安全確認に「注意」と出ます）。
-- 復元先がコピー元より大きい GPT ディスクの場合、GPT の予備ヘッダーはコピー元の末尾の位置に書かれ、ディスクの末尾にはありません。Windows はそのまま使えますが、ツールによっては予備ヘッダーの位置が違うと警告します。
+- After writing, Windows may write to the target volumes itself once it recognizes and mounts them (index, recycle bin, volume information, etc.). The check values are taken right after writing.
+- In D2D, an unreadable sector on the source stops the copy. Make an image of a damaged medium with Rescue acquisition first, then restore that image.
+- Bad ranges recorded in an image (zero-filled parts) are written as zeros.
+- If the disk of the running Windows is the source, its contents change while it is copied, so the copy is not a single point in time (shown as a notice in the pre-checks).
+- When a GPT disk is restored to a larger target, the GPT backup header is written at the end of the source, not at the end of the target disk. Windows uses the disk as it is, but some tools warn that the backup header is not at the end.
 
-## 14. レスキュー保全の強化読み取り（パススルー）
+## 14. Enhanced read (pass-through) in Rescue acquisition
 
-レスキュー保全の「強化読み取り（パススルー）」を選ぶと、Windows の読み取り（ReadFile）の代わりに、媒体へ読み取り命令（SCSI の READ(16)）を直接送ります。傷んだ HDD で、不良の箇所 1 か所に止まる時間を短くするための機能です。既定はオフです。
+With "Enhanced read (pass-through)" in Rescue acquisition, READ commands (SCSI READ(16)) are sent to the drive directly instead of the Windows read (ReadFile). It shortens the time a damaged HDD stalls at one bad spot. It is off by default.
 
-| 設定 | 内容 |
+| Setting | What it does |
 |---|---|
-| パススルーで読む | 1 命令ごとに待ち時間の上限（既定 10 秒）をかけます。媒体が返したエラーの内容（センスデータ。例: `SCSI 03/11/00`＝読み取りの訂正不能エラー）を、ログの［読み取れなかった範囲］と［強化読み取り（パススルー）］に記録します |
-| HDD の中の読み直し時間の上限（SCT ERC） | HDD が自分の中で読み直しを続ける時間の上限を設定します（既定 2.0 秒）。電源を切ると元に戻る設定だけを使い、読み取りが終わるたびに元の値へ戻します。読めない媒体・対応していない媒体（家庭用の HDD の多く）では何も変えません |
+| Read through pass-through | A time limit per command (10 s by default). The error the drive returns (sense data, e.g. `SCSI 03/11/00` = unrecovered read error) is recorded in the log sections [Unreadable ranges] and [Enhanced read (pass-through)] |
+| Set the HDD internal read-retry time limit (SCT ERC) | Limits how long the HDD keeps retrying internally (2.0 s by default). Only the volatile setting (reverts at power-off) is used, and the original value is restored each time reading ends. Nothing is changed on drives whose value cannot be read or that do not support it (most desktop HDDs) |
 
-動き:
+Behaviour:
 
-- 開始時に、パススルーで見た容量と、先頭・中央・末尾のセクタの内容が通常の読み取りと一致するかを確かめます。一致しない・命令が通らない接続（カードリーダー、一部の USB 変換など）では、通常の読み取りのまま続けます（理由はログに残ります）。
-- 切断後の自動再開では、つなぎ直すたびに同じ確かめをやり直し、SCT ERC もかけ直します（電源が切れると元に戻るため）。
-- 通常の読み取りとパススルーのどちらで読んだかは、回ごとにログに残ります。結果画面にも、強化読み取りを使えたか、SCT ERC を設定して元に戻せたかを表示します。使えなかった・設定しなかった場合は黄色、SCT ERC を元に戻せなかった場合は赤で表示します。
+- At the start, the capacity seen through pass-through and the first, middle and last sectors are compared with the normal read. On connections where they differ or the commands do not pass (card readers, some USB bridges, etc.) the normal read is used (the reason is logged).
+- With automatic resume after a disconnection, the check is repeated and SCT ERC is set again after each reconnection (it reverts when power is lost).
+- Which method was used is logged for each run. The result screen also shows whether enhanced read was used and whether SCT ERC was set and restored: yellow when it could not be used or was not set, red when SCT ERC could not be restored.
 
-注意:
+Notes:
 
-- Windows はパススルーの命令を、書き込みもできるハンドルでしか受け付けません。このため、この機能を使うときは取得元を**書き込みもできるハンドル**で開きます。送る命令は、読み取り（READ CAPACITY・READ）、識別（INQUIRY・IDENTIFY）、SCT ERC の「今の値を返す」「電源で戻る設定」だけで、それ以外の命令は送る前にプログラムで止めます。それでも「読み取り専用ハンドルで開く」という書き込み防止の前提は使えなくなるので、安全確認の表と開始前の確認画面にその旨を表示し、ログにも記録します。
-- ハードウェアのライトブロッカーや「USBライトブロッカー」タブの書き込み防止が有効だと、書き込みもできるハンドルで開けないことがあります。その場合は通常の読み取りで続けます。
-- 1 命令の待ち時間を短くしすぎると、Windows が機器をリセットし、USB 接続の媒体が切断されることがあります。
-- SCT ERC を元の値に戻せなかった場合（途中で切断された場合など）はログに残ります。電源を切ると元の値に戻ります。
-- USB 接続の HDD（取り外し可能でなく、SSD と分かっていないもの）を選ぶと、取得元の欄に「SATA 端子に直接つなぐと、固まったときに切断されにくく、媒体が返したエラーの内容がそのまま記録され、SCT ERC の命令も届きやすい」という注記を出します。USB のままでも取得はできます。
-- 管理者として起動する必要があります。実際の障害媒体での効果は未確認です（「既知の制約」を参照）。
+- Windows accepts pass-through commands only on a handle with write access, so with this feature the source is opened with a **write-capable handle**. Only read (READ CAPACITY, READ), identification (INQUIRY, IDENTIFY) and SCT ERC "return current" / "set current (volatile)" are sent; any other command is stopped by the program before it is sent. Even so, "opened with a read-only handle" can no longer be relied on as write protection, so this is shown in the safety check, in the confirmation before starting, and in the log.
+- A hardware write blocker or the write protection of the "USB Write Blocker" tab may prevent opening with a write-capable handle. The normal read is then used.
+- A very short time limit per command can make Windows reset the device, and USB media may then disconnect.
+- If SCT ERC cannot be restored (for example after a disconnection), this is logged. The original value returns at power-off.
+- When a USB-attached HDD (not removable and not known to be an SSD) is selected, the source box shows a note that a direct SATA connection is less likely to disconnect when the drive hangs, records the drive's errors as they are, and lets the SCT ERC command reach the drive more easily. Acquisition also works over USB.
+- S-Imager must run as administrator. The effect on real failing media has not been verified (see Known limitations).
 
-## 15. 論理保全のセクタ直接読みと取得開始時の記録
+## 15. Direct sector reading in logical acquisition and the record at the start
 
-論理保全は、取得元のボリュームのセクタを読み取り専用で直接読み、ファイルシステムを自前で解析して（The Sleuth Kit）、フォルダの一覧とファイルの中身を取得します。Windows のファイル機能では中身も一覧も読まないので、**取得元のアクセス日時を変えません**。Windows で使用中のファイル（レジストリ・pagefile.sys・開いている PST など）も取得できます。
+Logical acquisition reads the source volume's sectors directly (read only), parses the file system itself (The Sleuth Kit), and takes the folder listings and the file contents from there. Neither the content nor the listings are read through the Windows file functions, so **the access times on the source do not change**. Files in use by Windows (registry hives, pagefile.sys, an open PST and so on) can also be acquired.
 
-対象: NTFS・FAT・exFAT のボリューム（BitLocker はロック解除済みなら、Windows が復号した内容を読みます）。管理者として起動している必要があります。ReFS・ネットワーク共有・管理者でないときは、従来どおり Windows 経由で読みます（理由をログに記録）。
+Applies to NTFS, FAT and exFAT volumes (an unlocked BitLocker volume is read as decrypted by Windows). S-Imager must run as administrator. ReFS, network shares, and runs without administrator rights are read through Windows as before (the reason is logged).
 
-### 流れ
+### Flow
 
-1. **取得開始時の記録（NTFS）**: 取得元のボリュームの `$MFT` を、まず保存先の一時ファイル（`<名前>.1.mft.tmp`。終わったら削除）に写します。続けて `$MFT`（この写し）・`$LogFile`・`$Extend\$UsnJrnl:$J` をコンテナに格納します。`$UsnJrnl:$J` は先頭のスパース（データのない）部分を除いて格納し、除いたバイト数を manifest に書きます。
-2. **取得**: 一覧と中身をセクタから直接読みます。Windows には属性（日時・所有者・ACL・ADS の一覧など）だけを問い合わせます。属性の問い合わせではアクセス日時が変わらないことを実測しています。
-3. **照合**: 各ファイルの「取得開始時のディスク上の日時」と `$FILE_NAME` の日時を、手順 1 の写しから引いて記録します。取得中に変わったファイルは、従来どおり「取得中に変更あり」になります。
+1. **Record at the start (NTFS)**: the volume's `$MFT` is first copied to a temporary file at the destination (`<name>.1.mft.tmp`, deleted at the end). `$MFT` (this copy), `$LogFile` and `$Extend\$UsnJrnl:$J` are then stored in the container. The leading sparse (empty) part of `$UsnJrnl:$J` is left out, and the number of bytes left out is written to the manifest.
+2. **Acquisition**: listings and contents come directly from the sectors. Windows is asked only for attributes (times, owner, ACL, list of ADS and so on); measured: these queries do not change access times.
+3. **Cross-check**: for each file, the times on disk at the start and the `$FILE_NAME` times are looked up in the copy from step 1. Files that change during acquisition are marked "changed during acquisition" as before.
 
-### Windows 経由で読むファイル
+### Files read through Windows
 
-次のファイルはディスク上のデータをそのまま読んでも正しい中身にならないため、Windows 経由で読みます。manifest の「読み取り経路」欄が「Windows 経由」になり、「読み取り経路の理由・注記」欄に理由が入ります。ログには理由ごとの件数が出ます。
+The data on disk of the following files is not their content as such, so they are read through Windows. The manifest's "Read path" column shows "Through Windows", and "Reason / note for the read path" gives the reason. The log counts them per reason.
 
-- EFS 暗号化ファイル（Windows が復号した内容を読みます）
-- WOF 圧縮ファイル（Windows のシステムファイルに多い。Windows が展開した内容を読みます）。Windows は WOF 圧縮の印（リパースポイント）を属性から隠すため、ディスク上の `$REPARSE_POINT` を読んで見分けます
-- 重複除去されたファイル（Windows Server）
-- ディスク上の記録が、Windows の示す状態と違うファイル（Windows がまだディスクに書き出していない変更があるとき、または一覧の後に変更されたとき）
+- EFS-encrypted files (the content decrypted by Windows is read)
+- WOF-compressed files (common for Windows system files; the content expanded by Windows is read). Windows hides the WOF mark (reparse point) from the attributes, so it is recognized from the `$REPARSE_POINT` on disk
+- Deduplicated files (Windows Server)
+- Files whose record on disk differs from what Windows shows (a change Windows has not yet written out, or a change after listing)
 
-Windows 経由で読むと、PC の設定によってはアクセス日時が更新されます。更新前の値は読む前に記録しています。ログの［セクタ直接読みと取得開始時の記録］に、この PC の設定（`NtfsDisableLastAccessUpdate`）を記録します。
+Reading through Windows may update the access time, depending on the PC's setting. The value before the update is recorded before reading. The log section [Direct sector reading and the record at the start] records this PC's setting (`NtfsDisableLastAccessUpdate`).
 
-### manifest に増えた欄
+### New manifest columns
 
-| 欄 | 内容 |
+| Column | Content |
 |---|---|
-| 読み取り経路 | セクタ直接読み／Windows 経由 |
-| 読み取り経路の理由・注記 | Windows 経由にした理由、`$UsnJrnl:$J` の除いたスパース部分など |
-| MFT レコード | `レコード番号-シーケンス番号` |
-| 取得開始時のディスク上の作成／更新／アクセス／変更日時 | NTFS は保存した `$MFT` の `$STANDARD_INFORMATION`。FAT・exFAT はディレクトリエントリの値（The Sleuth Kit が UTC に換算した値） |
-| `$FILE_NAME` 作成／更新／アクセス／変更日時 | 保存した `$MFT` の `$FILE_NAME`（Win32 名のもの） |
-| 取得開始時の記録の注記 | 取得開始後に作られた・作り直された、`$MFT` のレコードが書き込み途中だった、など |
+| Read path | Direct sector read / Through Windows |
+| Reason / note for the read path | Why a file was read through Windows, the sparse part left out of `$UsnJrnl:$J`, and so on |
+| MFT record | `record number-sequence number` |
+| Created / Modified / Accessed / ChangeTime on disk at the start | NTFS: `$STANDARD_INFORMATION` in the saved `$MFT`. FAT and exFAT: the directory entry (converted to UTC by The Sleuth Kit) |
+| `$FILE_NAME` created / modified / accessed / ChangeTime | `$FILE_NAME` (the Win32 name) in the saved `$MFT` |
+| Note on the record at the start | Created or recreated after the start, the `$MFT` record was being written, and so on |
 
-従来の「作成日時」〜「変更日時 ChangeTime」欄は、Windows が示す値（属性の問い合わせで取得）です。
+The existing "Created" to "ChangeTime" columns are the values Windows shows (from the attribute query).
 
-### 注意
+### Notes
 
-- ファイル数が多いときも、`$MFT` を写すのはボリュームごとに 1 回で、ファイルごとの日時はその写しから引きます。`$MFT` の大きさ（数百 MB〜数 GB）だけ、保存先に一時ファイルとコンテナの容量が要ります。
-- 直接読みでは、ボリュームごとに一度だけ、`$MFT` の写しと、フォルダ構成の読み込み（The Sleuth Kit が `$MFT` 全体を読む）に時間がかかります。開発機の C:（`$MFT` 4.3 GB）では、取得するファイルが少なくても 1〜2 分かかりました。ファイルごとの読み取りは速く、Windows のキャッシュに載っていない小さいファイル 1,500 件で、直接読み 0.6 秒、Windows 経由 27 秒でした。
-- ドライブ全体を取得元にすると、`System Volume Information`（シャドウコピーの差分データを含む）・`pagefile.sys`・`hiberfil.sys` なども取得します（Windows 経由では使用中・アクセス拒否で取れなかったもの）。
-- 実際の C: ドライブでの確認は `tools\logical_direct_admin_check.bat`（管理者として実行）で行います。試験用フォルダとログオン中のユーザーの `NTUSER.DAT` を取得し、確認が終わったら試験用フォルダと取得したコンテナを削除します。
+- Even with many files, the `$MFT` is copied once per volume and each file's times are looked up in that copy. The destination needs room for the `$MFT` (hundreds of MB to several GB) as a temporary file and in the container.
+- Direct reading takes time once per volume for the `$MFT` copy and for loading the folder structure (The Sleuth Kit reads the whole `$MFT`). On the development PC's C: (`$MFT` 4.3 GB) this was 1 to 2 minutes even for a few files. Reading each file is fast: 1,500 small files not in the Windows cache took 0.6 s directly and 27 s through Windows.
+- When a whole drive is the source, `System Volume Information` (including shadow copy difference data), `pagefile.sys`, `hiberfil.sys` and so on are acquired too (through Windows they could not be read because they are in use or access is denied).
+- To check on the real C: drive, run `tools\logical_direct_admin_check.bat` as administrator. It acquires a test folder and the logged-on user's `NTUSER.DAT`, and deletes the test folder and the acquired container when it is done.
+
+[FAQ](FAQ.md) · [Back to downloads](../README.md)
