@@ -26,6 +26,16 @@ def test_frozenset_constant_order_does_not_matter():
     assert fp("def f(x):\n    return x in {'a', 'b', 'c'}\n") == fp("def f(x):\n    return x in {'c', 'a', 'b'}\n")
 
 
+def test_files_with_the_build_users_folder_path_are_found(tmp_path):
+    home = r"C:\Users\Builder"
+    (tmp_path / "_internal" / "aff4_shim" / "__pycache__").mkdir(parents=True)
+    (tmp_path / "_internal" / "aff4_shim" / "__pycache__" / "a.pyc").write_bytes(b"\x00c:\\users\\builder\\src\\a.py\x00")
+    (tmp_path / "wide.dll").write_bytes("C:/Users/BUILDER/x".encode("utf-16-le"))
+    (tmp_path / "clean.txt").write_bytes(b"C:\\Users\\Other\\x")
+    found = sorted(rc.files_with_home_path(str(tmp_path), home))
+    assert found == [os.path.join("_internal", "aff4_shim", "__pycache__", "a.pyc"), "wide.dll"]
+
+
 def test_every_source_module_is_found_and_used_ones_are_detected():
     mods = rc.source_modules()
     assert "simager" in mods and "simager.engine.formats.base" in mods and "simager.acqlog.csvsafe" in mods

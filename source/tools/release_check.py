@@ -140,7 +140,24 @@ def check(dist: str) -> list[str]:
     from build_deps import gpl_qt_files
     for rel in gpl_qt_files(dist):
         problems.append(f"Qt の GPL v3 だけで提供されている部品が同梱されています: {rel}")
+    for rel in files_with_home_path(dist):
+        problems.append(f"ビルドした PC のユーザーフォルダのパスが入っています: {rel}")
     return problems
+
+
+def files_with_home_path(dist: str, home: str | None = None) -> list[str]:
+    """Files in the distribution folder that contain the building user's profile path (e.g. a stray __pycache__)."""
+    home = (home or os.path.expanduser("~")).lower()
+    needles = {p.encode(enc) for p in {home, home.replace("\\", "/")} for enc in ("utf-8", "utf-16-le")}
+    found = []
+    for d, _dirs, files in os.walk(dist):
+        for f in files:
+            path = os.path.join(d, f)
+            with open(path, "rb") as fh:
+                data = fh.read().lower()
+            if any(n in data for n in needles):
+                found.append(os.path.relpath(path, dist))
+    return found
 
 
 def main() -> int:

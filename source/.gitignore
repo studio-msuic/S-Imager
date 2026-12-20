@@ -22,3 +22,8 @@ docs/引き継ぎ_SMART情報.md
 docs/配布時のライセンス確認.md
 .claude/
 S-Triage/
+# 資料（漫画・プレゼン）を作るプログラム
+tools/make_manga*
+tools/gen_manga*
+tools/make_pptx*
+S-OneImager/tools/make_pptx*

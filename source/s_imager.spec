@@ -12,7 +12,7 @@ import build_deps  # noqa: E402
 build_deps.check_lock()
 datas, binaries, hiddenimports = build_deps.collect(collect_all)
 hiddenimports += collect_submodules("simager")
-datas += [("src/simager/verification/aff4_shim", "aff4_shim"), ("assets", "assets"),
+datas += [("src/simager/verification/aff4_shim/fastchunking.py", "aff4_shim"), ("assets", "assets"),
           ("assets/winpmem", "assets/winpmem")]
 
 a = Analysis(["app.py"], pathex=["src"], binaries=binaries, datas=datas, hiddenimports=hiddenimports,

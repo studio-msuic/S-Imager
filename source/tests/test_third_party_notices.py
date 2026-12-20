@@ -48,8 +48,10 @@ def test_the_copyright_holder_is_written_the_same_everywhere():
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     line = tpn.copyright_line()
     assert line == "Copyright (c) 2026 msuic"
-    readmes = ["README.md", "README.en.md", os.path.join("S-OneImager", "README.md")]
+    readmes = ["README.md", "README.en.md"]
     abouts = [os.path.join("src", "simager", "gui", "about.py")]
+    if HAS_ONEIMAGER:
+        readmes.append(os.path.join("S-OneImager", "README.md"))
     if HAS_TRIAGE:
         readmes.append(os.path.join("S-Triage", "README.md"))
         abouts.append(os.path.join("S-Triage", "src", "striage", "gui", "about.py"))
@@ -69,8 +71,11 @@ DISTS = {"S-Imager": os.path.join("build", "dist", "S-Imager"),
          "S-One Imager": os.path.join("S-OneImager", "build", "dist", "S-OneImager"),
          "S-Triage": os.path.join("S-Triage", "build", "dist", "S-Triage")}
 HAS_TRIAGE = os.path.isdir(os.path.join(ROOT, "S-Triage"))  # 公開しているソースには入れていない
+HAS_ONEIMAGER = os.path.isdir(os.path.join(ROOT, "S-OneImager"))  # 公開ソースは S-OneImager のリポジトリ
 if not HAS_TRIAGE:
     del ABOUTS["S-Triage"], DISTS["S-Triage"]
+if not HAS_ONEIMAGER:
+    del DISTS["S-One Imager"]
 
 
 def lgpl_parts(about: str) -> tuple:

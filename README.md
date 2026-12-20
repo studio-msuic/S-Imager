@@ -36,4 +36,4 @@ Keep names, serial numbers, passwords, recovery keys, case data and unedited log
 
 ## Distribution and licensing
 
-This repository distributes the application and its documentation. The application source code is private. The original software is licensed under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) and [third-party notices](THIRD_PARTY_NOTICES.txt). The archive includes license texts in `licenses` and the other locations listed in the notices.
+This repository distributes the application, its documentation and its source code. The source code is in the [source](source/) folder. The original software is licensed under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) and [third-party notices](THIRD_PARTY_NOTICES.txt). The archive includes license texts in `licenses` and the other locations listed in the notices.

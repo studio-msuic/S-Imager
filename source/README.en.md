@@ -5,6 +5,8 @@
 S-Imager is a Windows 11 GUI tool that creates **RAW / E01 / AFF4** images from physical disks and logical volumes.
 It prevents acquisition mistakes by **checking the source, the program's own location, the destination and the work folders at the physical-disk level**, and after acquisition it re-reads the image and verifies the hashes.
 
+S-One Imager (`S-OneImager/`) is a separate app that uses this acquisition engine (`src/simager`), the pinned dependencies (`requirements.lock.txt`) and the build checks (`tools/build_deps.py`) as they are. Its published source code is in the [S-OneImager repository](https://github.com/studio-msuic/S-OneImager/tree/main/source), together with the engine files needed to build it.
+
 - User manual: [docs/en/UserManual.md](docs/en/UserManual.md)
 - Display language: Japanese / English (chosen automatically from the Windows display language; can be changed at the top right of the window; acquisition logs are written in the language in use at acquisition time — user manual, chapter 12)
 - Build instructions: [docs/en/Build.md](docs/en/Build.md)

@@ -5,6 +5,8 @@
 物理ディスク・論理ボリュームから **RAW / E01 / AFF4** イメージを作成する Windows 11 用 GUI ツールです。
 取得元・実行元・保存先・作業領域を**物理ディスク単位で照合**して保全ミスを防ぎ、取得後にイメージを再読込してハッシュを検証します。
 
+S-One Imager（`S-OneImager/`）は、この取得エンジン（`src/simager`）・固定した依存（`requirements.lock.txt`）・ビルド時の確認（`tools/build_deps.py`）をそのまま使う別アプリです。公開しているソースは [S-OneImager のリポジトリ](https://github.com/studio-msuic/S-OneImager/tree/main/source) にあり、ビルドに要るエンジン一式も入れています。
+
 - 取扱説明書: [docs/取扱説明書.md](docs/取扱説明書.md)
 - 表示言語: 日本語 / English（Windows の表示言語で自動選択、画面右上で変更可。保全ログは取得時の言語で出力。取扱説明書の 12 章）
 - ビルド手順: [docs/ビルド手順.md](docs/ビルド手順.md)
