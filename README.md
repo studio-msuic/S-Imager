@@ -24,7 +24,7 @@ Choose the **.7z** file for the application. GitHub’s “Download ZIP” and �
 
 [User manual](docs/Manual.md) · [FAQ](docs/FAQ.md)
 
-![Choosing a bug reporting channel (Japanese interface)](images/screen.png)
+![Choose where to report a bug](images/screen-en.png)
 
 ## Report a bug
 
