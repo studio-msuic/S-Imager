@@ -1,4 +1,4 @@
-[日本語](README.md) | **English**
+**English** | [日本語](README.ja.md)
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="images/logo-dark.svg"><img src="images/logo.svg" width="168" alt="Studio MSUIC"></picture>
 
@@ -10,7 +10,7 @@ Acquire disks, files and memory on Windows. Verify disk images or convert them t
 
 **[Download the Windows 64-bit app (.7z)](https://github.com/studio-msuic/S-Imager/releases/download/v0.1.0-build.5/S-Imager_v0.1.0_win64_20261220_5.7z)** · v0.1.0 · Build 5 · 45.7 MB
 
-[Release notes](https://github.com/studio-msuic/S-Imager/releases/tag/v0.1.0-build.5) · [Google Drive mirror](https://drive.google.com/file/d/1458fqujIw8IXqfkh7xol8U6zM6I8mWF5/view?usp=drive_link) · [Changelog and SHA-256](CHANGELOG.en.md)
+[Release notes](https://github.com/studio-msuic/S-Imager/releases/tag/v0.1.0-build.5) · [Google Drive mirror](https://drive.google.com/file/d/1458fqujIw8IXqfkh7xol8U6zM6I8mWF5/view?usp=drive_link) · [Changelog and SHA-256](CHANGELOG.md)
 
 Choose the **.7z** file for the application. GitHub’s “Download ZIP” and “Source code” archives contain public repository materials only.
 
@@ -22,7 +22,7 @@ Choose the **.7z** file for the application. GitHub’s “Download ZIP” and �
 
 > Try a test image first. **Restore and Clone overwrite the destination.**
 
-[User manual](docs/Manual.en.md) · [FAQ](docs/FAQ.en.md)
+[User manual](docs/Manual.md) · [FAQ](docs/FAQ.md)
 
 ![Choosing a bug reporting channel (Japanese interface)](images/screen.png)
 

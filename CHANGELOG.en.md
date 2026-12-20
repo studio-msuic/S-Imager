@@ -1,4 +1,4 @@
-[日本語](CHANGELOG.md) | **English**
+**English** | [日本語](CHANGELOG.ja.md)
 
 # S-Imager changelog
 
@@ -19,4 +19,4 @@ Get-FileHash -Algorithm SHA256 .\S-Imager_v0.1.0_win64_20261220_5.7z
 
 Windows 64-bit release before the bug report button was added.
 
-[Back to downloads](README.en.md)
+[Back to downloads](README.md)
