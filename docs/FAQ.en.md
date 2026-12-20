@@ -1,4 +1,4 @@
-[日本語](FAQ.md) | **English**
+**English** | [日本語](FAQ.ja.md)
 
 # S-Imager FAQ
 
@@ -14,4 +14,4 @@ You cannot acquire the disk that S-Imager is running from. Launch the app from a
 
 Copy the URL in the bug report dialog and open it on a connected device. Do not transfer case data.
 
-[User manual](Manual.en.md) · [Back to downloads](../README.en.md)
+[User manual](Manual.md) · [Back to downloads](../README.md)

@@ -1,9 +1,9 @@
-[日本語](Manual.md) | **English**
+**English** | [日本語](Manual.ja.md)
 
 # S-Imager User Manual
 
 
-**Build 5** adds a bug report button at the top of the window. Choose GitHub Issues or Google Forms, or copy the URL if the browser cannot open. [Reporting and privacy](../README.en.md#report-a-bug)
+**Build 5** adds a bug report button at the top of the window. Choose GitHub Issues or Google Forms, or copy the URL if the browser cannot open. [Reporting and privacy](../README.md#report-a-bug)
 
 ## 1. Operating assumptions
 
@@ -602,4 +602,4 @@ The existing "Created" to "ChangeTime" columns are the values Windows shows (fro
 - When a whole drive is the source, `System Volume Information` (including shadow copy difference data), `pagefile.sys`, `hiberfil.sys` and so on are acquired too (through Windows they could not be read because they are in use or access is denied).
 - To check on the real C: drive, run `tools\logical_direct_admin_check.bat` as administrator. It acquires a test folder and the logged-on user's `NTUSER.DAT`, and deletes the test folder and the acquired container when it is done.
 
-[FAQ](FAQ.en.md) · [Back to downloads](../README.en.md)
+[FAQ](FAQ.md) · [Back to downloads](../README.md)
