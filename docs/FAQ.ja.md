@@ -4,7 +4,7 @@
 
 ### ZIP を展開しても EXE がありません
 
-[本体の 7z をダウンロード](https://github.com/studio-msuic/S-Imager/releases/download/v0.1.0-build.5/S-Imager_v0.1.0_win64_20261220_5.7z)し、7-Zip などで全体を展開してください。実行ファイルだけを移動すると起動できません。
+[本体の 7z をダウンロード](https://github.com/studio-msuic/S-Imager/releases/download/v0.1.0-build.6/S-Imager_v0.1.0_win64_20261221.7z)し、7-Zip などで全体を展開してください。実行ファイルだけを移動すると起動できません。
 
 ### 取得元の一覧でディスクを選べません
 

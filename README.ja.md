@@ -6,11 +6,9 @@
 
 ディスクやファイルの保全、メモリ取得、イメージの検証・変換に対応した Windows 用ツールです。
 
-[![Windows 64 ビット版をダウンロード](images/download.svg)](https://github.com/studio-msuic/S-Imager/releases/download/v0.1.0-build.5/S-Imager_v0.1.0_win64_20261220_5.7z)
+[![Windows 64 ビット版をダウンロード](images/download.svg)](https://github.com/studio-msuic/S-Imager/releases/download/v0.1.0-build.6/S-Imager_v0.1.0_win64_20261221.7z)
 
-**[本体を直接ダウンロード（7z・45.7 MB）](https://github.com/studio-msuic/S-Imager/releases/download/v0.1.0-build.5/S-Imager_v0.1.0_win64_20261220_5.7z)**　·　v0.1.0 ビルド5　·　[リリース詳細](https://github.com/studio-msuic/S-Imager/releases/tag/v0.1.0-build.5)
-
-[Google ドライブから本体を入手](https://drive.google.com/file/d/1458fqujIw8IXqfkh7xol8U6zM6I8mWF5/view?usp=drive_link)
+**[本体を直接ダウンロード（7z・44.2 MB）](https://github.com/studio-msuic/S-Imager/releases/download/v0.1.0-build.6/S-Imager_v0.1.0_win64_20261221.7z)**　·　v0.1.0 ビルド6　·　[リリース詳細](https://github.com/studio-msuic/S-Imager/releases/tag/v0.1.0-build.6)
 
 「Code → Download ZIP」や「Source code」は公開資料のアーカイブです。アプリの起動には上の **7z** をお使いください。
 
